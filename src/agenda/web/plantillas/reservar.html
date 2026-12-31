@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Reservar cita · Salón de uñas{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <h1>Elige día y hora</h1>
+  <p>Selecciona un servicio y una fecha dentro de los próximos 30 días.</p>
+</header>
+
+{% if error %}
+<p class="alerta-error" role="alert">{{ error }}</p>
+{% endif %}
+{% if not hay_horario %}
+<p class="aviso" role="status">El salón aún no tiene horario de atención publicado.</p>
+{% endif %}
+
+{% if not servicios %}
+<p class="aviso" role="status">Todavía no hay servicios disponibles para reservar.</p>
+{% else %}
+<form class="formulario-selector" action="/reservar" method="get">
+  <div class="campo">
+    <label for="servicio_id">Servicio</label>
+    <select id="servicio_id" name="servicio_id" required>
+      {% for servicio in servicios %}
+      <option value="{{ servicio.id }}" {% if seleccionado and seleccionado.id == servicio.id %}selected{% endif %}>{{ servicio.nombre }} · {{ servicio.duracion_min }} min · {{ precio_cop(servicio.precio_centavos) }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="campo">
+    <label for="fecha">Fecha</label>
+    <input id="fecha" name="fecha" type="date" value="{{ fecha }}" min="{{ hoy }}" max="{{ limite }}" required>
+  </div>
+  <button class="boton boton-principal" type="submit">Ver horarios</button>
+</form>
+{% endif %}
+
+{% if seleccionado %}
+<section class="resumen-reserva" aria-labelledby="titulo-huecos">
+  <div class="resumen-servicio">
+    <p class="etiqueta-sutil">Servicio elegido</p>
+    <h2>{{ seleccionado.nombre }}</h2>
+    {% if dia %}
+    <p class="fecha-grande">{{ fecha_larga(dia) }}</p>
+    {% endif %}
+    <p>{{ seleccionado.duracion_min }} min · {{ precio_cop(seleccionado.precio_centavos) }}</p>
+  </div>
+  <div class="huecos-panel">
+    <h2 id="titulo-huecos">Horarios libres</h2>
+    {% if huecos %}
+    <ul class="rejilla-huecos">
+      {% for hueco in huecos %}
+      <li>
+        <a class="hueco" href="/reservar/confirmar?servicio_id={{ seleccionado.id }}&amp;inicio={{ hueco.inicio.strftime('%Y-%m-%dT%H:%M') }}" aria-label="Reservar a las {{ hueco.inicio.strftime('%H:%M') }}">{{ hueco.inicio.strftime('%H:%M') }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif hay_horario %}
+    <p class="aviso">No hay huecos disponibles para este día. Prueba con otra fecha.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

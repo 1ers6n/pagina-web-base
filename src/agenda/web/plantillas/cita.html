@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}Tu cita · Salón de uñas{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <p class="etiqueta-sutil">Tu cita</p>
+  <h1>{{ cita.servicio_nombre }}</h1>
+  <p class="estado estado-{{ cita.estado.value }}">{{ etiqueta_estado(cita.estado) }}</p>
+</header>
+
+{% if error %}
+<p class="alerta-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<article class="comprobante">
+  <dl class="datos-cita">
+    <div>
+      <dt>Fecha</dt>
+      <dd>{{ fecha_larga(cita.inicio.date()) }}</dd>
+    </div>
+    <div>
+      <dt>Hora</dt>
+      <dd>{{ cita.inicio.strftime('%H:%M') }}</dd>
+    </div>
+    <div>
+      <dt>Duración</dt>
+      <dd>{{ cita.duracion_min }} min</dd>
+    </div>
+    <div>
+      <dt>Precio</dt>
+      <dd>{{ precio_cop(cita.precio_centavos) }}</dd>
+    </div>
+    <div>
+      <dt>A nombre de</dt>
+      <dd>{{ cita.cliente_nombre }}</dd>
+    </div>
+    <div>
+      <dt>Teléfono</dt>
+      <dd>{{ cita.cliente_telefono }}</dd>
+    </div>
+  </dl>
+  <div class="acciones-cita">
+    {% if puede_cancelar %}
+    <p>Puedes cancelar sin costo antes de que empiece la cita.</p>
+    <form action="/cita/{{ cita.token }}/cancelar" method="post">
+      <button class="boton boton-peligro" type="submit">Cancelar cita</button>
+    </form>
+    {% elif cita.estado.value == 'cancelada' %}
+    <p>La cita está cancelada y el hueco quedó libre.</p>
+    {% elif cita.estado.value == 'completada' %}
+    <p>La cita está completada.</p>
+    {% else %}
+    <p>La cita ya comenzó o pasó, así que no se puede cancelar desde este enlace.</p>
+    {% endif %}
+    <a class="enlace-texto" href="/reservar">Reservar otra cita</a>
+    <a class="enlace-texto" href="/">Ver servicios</a>
+  </div>
+</article>
+{% endblock %}

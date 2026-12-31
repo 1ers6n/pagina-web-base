@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Salón de uñas{% endblock %}</title>
+  <link rel="stylesheet" href="/estaticos/estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="cabecera">
+    <a class="marca" href="/" aria-label="Salón de uñas, ir al inicio">
+      <span class="marca-punto" aria-hidden="true"></span>
+      Salón de uñas
+    </a>
+    <nav aria-label="Principal">
+      <a href="/">Servicios</a>
+      <a class="enlace-reservar" href="/reservar">Reservar cita</a>
+    </nav>
+  </header>
+  <main id="contenido" class="contenedor" tabindex="-1">
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="pie">
+    <p>Agenda en línea del salón. Horarios en hora de Colombia.</p>
+  </footer>
+</body>
+</html>

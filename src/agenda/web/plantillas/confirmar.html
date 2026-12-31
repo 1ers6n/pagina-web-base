@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Confirmar cita · Salón de uñas{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <h1>Confirma tu cita</h1>
+  <p>Ya casi está: dinos a nombre de quién guardamos el hueco.</p>
+</header>
+
+{% if error %}
+<p class="alerta-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<section class="resumen-reserva">
+  <div class="resumen-servicio">
+    <p class="etiqueta-sutil">Hueco elegido</p>
+    <h2>{{ servicio.nombre }}</h2>
+    <p class="fecha-grande">{{ fecha_larga(inicio.date()) }}</p>
+    <p>{{ inicio.strftime('%H:%M') }} · {{ servicio.duracion_min }} min</p>
+    <p>{{ precio_cop(servicio.precio_centavos) }}</p>
+  </div>
+  <form class="formulario-confirmar" action="/reservar" method="post">
+    <input type="hidden" name="servicio_id" value="{{ servicio.id }}">
+    <input type="hidden" name="inicio" value="{{ inicio_iso }}">
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" name="nombre" type="text" value="{{ nombre }}" autocomplete="name" required>
+    </div>
+    <div class="campo">
+      <label for="telefono">Teléfono</label>
+      <input id="telefono" name="telefono" type="tel" value="{{ telefono }}" autocomplete="tel" required>
+    </div>
+    <button class="boton boton-principal" type="submit">Confirmar cita</button>
+    <a class="enlace-texto" href="/reservar?servicio_id={{ servicio.id }}&amp;fecha={{ fecha }}">Elegir otro horario</a>
+  </form>
+</section>
+{% endblock %}

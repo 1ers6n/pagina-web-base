@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}Servicios · Salón de uñas{% endblock %}
+{% block contenido %}
+<section class="portada" aria-labelledby="titulo-portada">
+  <div class="portada-texto">
+    <h1 id="titulo-portada">Tu próxima manicura, a un clic.</h1>
+    <p class="entradilla">Elige el servicio, mira los huecos libres y guarda tu cita. Te damos un enlace para consultarla o cancelarla cuando quieras.</p>
+    {% if servicios and hay_horario %}
+    <a class="boton boton-principal" href="#servicios">Ver servicios y reservar</a>
+    {% endif %}
+  </div>
+  <div class="portada-arte" aria-hidden="true">
+    <span class="una una-1"></span>
+    <span class="una una-2"></span>
+    <span class="una una-3"></span>
+  </div>
+</section>
+
+{% if not servicios %}
+<p class="aviso" role="status">Todavía no hay servicios publicados.</p>
+{% endif %}
+{% if not hay_horario %}
+<p class="aviso" role="status">El salón aún no tiene horario de atención publicado.</p>
+{% endif %}
+
+<section id="servicios" class="seccion-servicios" aria-labelledby="titulo-servicios">
+  <div class="seccion-cabecera">
+    <h2 id="titulo-servicios">Servicios</h2>
+    <p>Precios en pesos colombianos.</p>
+  </div>
+  {% if servicios %}
+  <ul class="muestrario">
+    {% for servicio in servicios %}
+    <li class="ficha-servicio tono-{{ loop.index0 % 4 }}">
+      <span class="esmalte" aria-hidden="true"></span>
+      <div class="servicio-datos">
+        <h3>{{ servicio.nombre }}</h3>
+        <p class="duracion">{{ servicio.duracion_min }} min</p>
+      </div>
+      <p class="precio">{{ precio_cop(servicio.precio_centavos) }}</p>
+      {% if hay_horario %}
+      <a class="boton boton-secundario" href="/reservar?servicio_id={{ servicio.id }}" aria-label="Reservar {{ servicio.nombre }}">Reservar</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}No encontrado · Salón de uñas{% endblock %}
+{% block contenido %}
+<section class="pagina-error" aria-labelledby="titulo-error">
+  <p class="codigo-error">{{ codigo }}</p>
+  <h1 id="titulo-error">{{ mensaje }}</h1>
+  <p>Puedes volver al catálogo para empezar de nuevo.</p>
+  <a class="boton boton-principal" href="/">Ver servicios</a>
+</section>
+{% endblock %}

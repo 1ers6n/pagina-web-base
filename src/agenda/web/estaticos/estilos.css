@@ -1,0 +1,732 @@
+/* Salón de uñas — plan de diseño
+   Paleta: porcelana #f7f2f8, tinta ciruela #2a1633, frambuesa #b8175b, menta #b9e4d4,
+   lavanda #e6d9f5, coral #ffb4a2, mostaza #f2d38f.
+   Tipografía: Palatino Linotype / Book Antiqua para títulos; Candara / Optima para texto.
+   Layout: hero ciruela con abanico de uñas en CSS, muestrario de fichas de esmalte,
+   reserva en dos columnas y comprobante tipo ticket; mobile-first desde 375 px.
+   Principio: una sola pieza protagonista (el abanico de esmalte), el resto calla. */
+
+:root {
+  --tinta: #2a1633;
+  --tinta-suave: #5a4664;
+  --porcelana: #f7f2f8;
+  --blanco: #fffbfe;
+  --frambuesa: #b8175b;
+  --frambuesa-oscura: #8f1147;
+  --menta: #b9e4d4;
+  --lavanda: #e6d9f5;
+  --coral: #ffb4a2;
+  --mostaza: #f2d38f;
+  --borde: #d9cbdc;
+  --error-fondo: #fbe4ed;
+  --error-texto: #741036;
+  --display: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --cuerpo: Candara, Optima, "Segoe UI", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--porcelana);
+  color: var(--tinta);
+  font-family: var(--cuerpo);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--frambuesa-oscura);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--frambuesa);
+}
+
+:focus-visible {
+  outline: 3px solid var(--frambuesa);
+  outline-offset: 3px;
+}
+
+.portada :focus-visible,
+.cabecera :focus-visible {
+  outline-color: var(--menta);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+h1 {
+  font-size: clamp(2.2rem, 8vw, 3.9rem);
+}
+
+h2 {
+  font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+}
+
+h3 {
+  font-size: 1.3rem;
+}
+
+p {
+  margin: 0;
+}
+
+/* --- Saltar al contenido --- */
+
+.saltar {
+  position: absolute;
+  top: -5rem;
+  left: 1rem;
+  z-index: 20;
+  padding: 0.75rem 1rem;
+  border-radius: 0.6rem;
+  background: var(--tinta);
+  color: var(--blanco);
+  font-weight: 700;
+}
+
+.saltar:focus {
+  top: 1rem;
+}
+
+/* --- Cabecera y pie --- */
+
+.cabecera,
+.pie {
+  width: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-top: 1.25rem;
+  padding-bottom: 1rem;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--tinta);
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.marca:hover {
+  color: var(--tinta);
+}
+
+.marca-punto {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.4rem;
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  background: var(--frambuesa);
+  transform: rotate(-16deg);
+}
+
+.cabecera nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.cabecera nav a {
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.cabecera nav a:hover {
+  text-decoration: underline;
+}
+
+.cabecera nav .enlace-reservar {
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.cabecera nav .enlace-reservar:hover {
+  background: var(--frambuesa-oscura);
+  text-decoration: none;
+}
+
+.pie {
+  padding-top: 1.25rem;
+  padding-bottom: 2.25rem;
+  border-top: 1px solid var(--borde);
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.contenedor {
+  width: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 2.5rem;
+}
+
+/* --- Botones, avisos y enlaces --- */
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.85rem;
+  padding: 0.6rem 1.2rem;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-family: var(--cuerpo);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.boton-principal {
+  background: var(--frambuesa);
+  color: var(--blanco);
+}
+
+.boton-principal:hover {
+  background: var(--frambuesa-oscura);
+  color: var(--blanco);
+}
+
+.boton-secundario {
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.boton-secundario:hover {
+  background: var(--frambuesa-oscura);
+  color: var(--blanco);
+}
+
+.boton-peligro {
+  background: var(--frambuesa-oscura);
+  color: var(--blanco);
+}
+
+.boton-peligro:hover {
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.enlace-texto {
+  font-weight: 700;
+}
+
+.aviso {
+  margin: 1rem 0;
+  padding: 0.95rem 1.1rem;
+  border-left: 0.35rem solid var(--tinta);
+  border-radius: 0.35rem 0.9rem 0.9rem 0.35rem;
+  background: var(--lavanda);
+  color: var(--tinta);
+}
+
+.alerta-error {
+  margin: 1rem 0;
+  padding: 0.95rem 1.1rem;
+  border-left: 0.35rem solid var(--frambuesa);
+  border-radius: 0.35rem 0.9rem 0.9rem 0.35rem;
+  background: var(--error-fondo);
+  color: var(--error-texto);
+  font-weight: 700;
+}
+
+/* --- Portada y catálogo --- */
+
+.portada {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 6vw, 3.25rem);
+  border-radius: 2.2rem 2.2rem 2.2rem 0.5rem;
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.portada-texto {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.portada h1 {
+  max-width: 15ch;
+}
+
+.portada .entradilla {
+  max-width: 48ch;
+  color: var(--lavanda);
+  font-size: 1.08rem;
+}
+
+.portada .boton-principal {
+  margin-top: 0.25rem;
+  background: var(--menta);
+  color: var(--tinta);
+}
+
+.portada .boton-principal:hover {
+  background: var(--blanco);
+  color: var(--tinta);
+}
+
+.portada-arte {
+  position: relative;
+  min-height: 12.5rem;
+}
+
+.una {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 4.6rem;
+  height: 8.4rem;
+  border: 3px solid var(--blanco);
+  border-radius: 2.4rem 2.4rem 1.5rem 1.5rem / 3.4rem 3.4rem 1.8rem 1.8rem;
+  box-shadow: inset 0 -0.65rem 0 rgb(42 22 51 / 14%);
+}
+
+.una::after {
+  content: "";
+  position: absolute;
+  top: 1rem;
+  left: 1.05rem;
+  width: 0.55rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  background: rgb(255 251 254 / 45%);
+}
+
+.una-1 {
+  background: var(--frambuesa);
+  transform: translateX(-118%) rotate(-17deg);
+}
+
+.una-2 {
+  z-index: 1;
+  bottom: 0.6rem;
+  background: var(--menta);
+  transform: translateX(-50%);
+}
+
+.una-3 {
+  background: var(--coral);
+  transform: translateX(18%) rotate(17deg);
+}
+
+.seccion-servicios {
+  margin-top: clamp(2rem, 6vw, 3.5rem);
+}
+
+.seccion-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.seccion-cabecera p {
+  color: var(--tinta-suave);
+  font-size: 0.95rem;
+}
+
+.muestrario {
+  display: grid;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tono-0 {
+  --tono: var(--lavanda);
+  --tono-fuerte: var(--frambuesa);
+}
+
+.tono-1 {
+  --tono: var(--menta);
+  --tono-fuerte: #1f5e55;
+}
+
+.tono-2 {
+  --tono: var(--coral);
+  --tono-fuerte: var(--frambuesa-oscura);
+}
+
+.tono-3 {
+  --tono: var(--mostaza);
+  --tono-fuerte: var(--tinta);
+}
+
+.ficha-servicio {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 1.05rem 1.1rem;
+  border-radius: 1.6rem 1.6rem 1.6rem 0.4rem;
+  background: var(--tono);
+}
+
+.esmalte {
+  grid-row: span 2;
+  width: 2.5rem;
+  height: 3.6rem;
+  border-radius: 1.25rem 1.25rem 0.85rem 0.85rem / 1.8rem 1.8rem 1rem 1rem;
+  background: var(--tono-fuerte);
+}
+
+.servicio-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.duracion {
+  color: var(--tinta-suave);
+  font-size: 0.95rem;
+}
+
+.precio {
+  grid-column: 2;
+  font-family: var(--display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ficha-servicio .boton {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* --- Formularios y reserva --- */
+
+.cabecera-pagina {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.cabecera-pagina > p:not(.estado):not(.etiqueta-sutil) {
+  max-width: 52ch;
+  color: var(--tinta-suave);
+}
+
+.etiqueta-sutil {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.campo label {
+  font-weight: 700;
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 2.9rem;
+  padding: 0.55rem 0.8rem;
+  border: 2px solid var(--borde);
+  border-radius: 0.8rem;
+  background: var(--blanco);
+  color: var(--tinta);
+  font-family: var(--cuerpo);
+  font-size: 1rem;
+}
+
+.campo input:focus-visible,
+.campo select:focus-visible {
+  border-color: var(--frambuesa);
+}
+
+.formulario-selector {
+  display: grid;
+  gap: 1rem;
+  padding: 1.2rem;
+  border-radius: 1.6rem 1.6rem 1.6rem 0.4rem;
+  background: var(--blanco);
+}
+
+.resumen-reserva {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border-radius: 1.9rem 1.9rem 1.9rem 0.45rem;
+  background: var(--blanco);
+}
+
+.resumen-servicio {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.25rem;
+  border-radius: 1.3rem 1.3rem 1.3rem 0.35rem;
+  background: var(--menta);
+}
+
+.fecha-grande {
+  font-weight: 700;
+}
+
+.huecos-panel h2 {
+  font-size: clamp(1.35rem, 4vw, 1.7rem);
+  margin-bottom: 0.75rem;
+}
+
+.rejilla-huecos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hueco {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  padding: 0.3rem 0.5rem;
+  border: 2px solid var(--tinta);
+  border-radius: 999px;
+  color: var(--tinta);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hueco:hover {
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.formulario-confirmar {
+  display: grid;
+  gap: 1rem;
+}
+
+/* --- Comprobante de la cita --- */
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.estado-pendiente {
+  background: var(--mostaza);
+  color: var(--tinta);
+}
+
+.estado-confirmada {
+  background: var(--menta);
+  color: var(--tinta);
+}
+
+.estado-completada {
+  background: var(--lavanda);
+  color: var(--tinta);
+}
+
+.estado-cancelada {
+  background: var(--error-fondo);
+  color: var(--error-texto);
+}
+
+.comprobante {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 50rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border-radius: 2rem 2rem 2rem 0.45rem;
+  background: var(--blanco);
+}
+
+.datos-cita {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 1.1rem 1.5rem;
+  margin: 0;
+}
+
+.datos-cita dt {
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.datos-cita dd {
+  margin: 0.15rem 0 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.acciones-cita {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding-top: 1.25rem;
+  border-top: 2px dashed var(--borde);
+}
+
+.acciones-cita form {
+  margin: 0;
+}
+
+/* --- Error 404 --- */
+
+.pagina-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  max-width: 40rem;
+  padding: clamp(1.5rem, 6vw, 3rem) 0;
+}
+
+.codigo-error {
+  color: var(--frambuesa);
+  font-family: var(--display);
+  font-size: clamp(4rem, 18vw, 8rem);
+  font-weight: 700;
+  line-height: 0.9;
+}
+
+.pagina-error p:not(.codigo-error) {
+  color: var(--tinta-suave);
+}
+
+/* --- Escritorio --- */
+
+@media (min-width: 48rem) {
+  .cabecera,
+  .pie {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+
+  .contenedor {
+    padding: 1.75rem 2rem 3.5rem;
+  }
+
+  .portada {
+    grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
+    align-items: center;
+  }
+
+  .portada-arte {
+    min-height: 16rem;
+  }
+
+  .una {
+    width: 5.4rem;
+    height: 9.6rem;
+  }
+
+  .ficha-servicio {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+
+  .esmalte {
+    grid-row: auto;
+  }
+
+  .precio {
+    grid-column: auto;
+    margin: 0 0.75rem;
+    white-space: nowrap;
+  }
+
+  .ficha-servicio .boton {
+    grid-column: auto;
+  }
+
+  .formulario-selector {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.8fr) auto;
+    align-items: end;
+    padding: 1.4rem;
+  }
+
+  .resumen-reserva {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+    gap: 1.75rem;
+  }
+
+  .acciones-cita {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem 1.25rem;
+  }
+
+  .acciones-cita > p {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boton {
+    transition: none;
+  }
+}
