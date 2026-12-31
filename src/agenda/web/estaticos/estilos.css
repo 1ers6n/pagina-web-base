@@ -730,3 +730,497 @@ p {
     transition: none;
   }
 }
+
+/* --- Administración: plan de diseño
+   Misma marca que el catálogo (porcelana, ciruela, frambuesa, menta), pero en modo
+   mesa de trabajo: barra ciruela con pestañas, alta de servicios en una sola línea
+   y estantería de esmaltes; el horario es una rejilla semanal con interruptores.
+   Mobile-first desde 375 px; una sola pieza con carácter por pantalla. --- */
+
+.visualmente-oculta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.cabecera-admin {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  border-radius: 0 0 1.4rem 1.4rem;
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.cabecera-admin .marca {
+  flex-wrap: wrap;
+  gap: 0.35rem 0.6rem;
+  color: var(--blanco);
+}
+
+.cabecera-admin .marca:hover {
+  color: var(--menta);
+}
+
+.cabecera-admin .marca-punto {
+  background: var(--menta);
+}
+
+.marca-admin-etiqueta {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid rgb(255 251 254 / 45%);
+  border-radius: 999px;
+  font-family: var(--cuerpo);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.nav-admin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.5rem;
+}
+
+.cabecera-admin nav a {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  color: var(--lavanda);
+  text-decoration: none;
+}
+
+.cabecera-admin nav a:hover {
+  background: rgb(255 251 254 / 14%);
+  color: var(--blanco);
+  text-decoration: none;
+}
+
+.cabecera-admin nav a[aria-current="page"] {
+  background: var(--blanco);
+  color: var(--tinta);
+}
+
+.form-salir {
+  margin: 0;
+}
+
+.enlace-salir {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgb(255 251 254 / 45%);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--blanco);
+  font-family: var(--cuerpo);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.enlace-salir:hover {
+  border-color: var(--frambuesa);
+  background: var(--frambuesa);
+}
+
+/* --- Acceso de la administradora --- */
+
+.acceso {
+  display: grid;
+  overflow: hidden;
+  border-radius: 2.2rem 2.2rem 2.2rem 0.5rem;
+  background: var(--blanco);
+}
+
+.acceso-arte {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.6rem;
+  background: var(--tinta);
+  color: var(--blanco);
+}
+
+.acceso-frase {
+  max-width: 18ch;
+  font-family: var(--display);
+  font-size: clamp(1.7rem, 6vw, 2.4rem);
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.acceso-arte .portada-arte {
+  min-height: 10rem;
+}
+
+.acceso-formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: clamp(1.4rem, 6vw, 2.75rem);
+}
+
+.acceso-ayuda {
+  color: var(--tinta-suave);
+}
+
+.formulario-login {
+  display: grid;
+  gap: 1rem;
+  max-width: 24rem;
+}
+
+.formulario-login .boton {
+  justify-self: start;
+}
+
+/* --- Servicios --- */
+
+.panel-admin {
+  padding: clamp(1.2rem, 4vw, 1.8rem);
+  border-top: 0.4rem solid var(--frambuesa);
+  border-radius: 1.8rem 1.8rem 1.8rem 0.45rem;
+  background: var(--blanco);
+}
+
+.panel-admin h2 {
+  margin-bottom: 0.9rem;
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+}
+
+.formulario-servicio {
+  display: grid;
+  gap: 0.9rem;
+  align-items: end;
+}
+
+.formulario-servicio .campo-nombre {
+  min-width: 0;
+}
+
+.formulario-servicio .boton {
+  justify-self: start;
+}
+
+.ayuda-campo {
+  max-width: 65ch;
+  margin-top: 0.75rem;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+
+.estanteria {
+  margin-top: clamp(2rem, 6vw, 3rem);
+}
+
+.lista-servicios {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.servicio-admin {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.05rem 0.9rem 1.2rem;
+  border-left: 0.5rem solid var(--tono-fuerte);
+  border-radius: 0 1.1rem 1.1rem 0;
+  background: var(--blanco);
+}
+
+.servicio-inactivo {
+  border-left-color: var(--borde);
+  background: #f1eaf2;
+}
+
+.servicio-admin-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem 0.8rem;
+}
+
+.esmalte-admin {
+  grid-row: auto;
+  width: 2.1rem;
+  height: 3rem;
+  background: var(--tono-fuerte);
+}
+
+.servicio-inactivo .esmalte-admin {
+  background: var(--borde);
+}
+
+.servicio-admin-datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.servicio-admin-datos h3 {
+  font-size: 1.25rem;
+}
+
+.servicio-admin-datos p {
+  color: var(--tinta-suave);
+  font-weight: 700;
+}
+
+.estado-servicio {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.estado-activo {
+  background: var(--menta);
+  color: var(--tinta);
+}
+
+.estado-inactivo {
+  background: var(--borde);
+  color: var(--tinta-suave);
+}
+
+.servicio-admin-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.servicio-admin-acciones form {
+  margin: 0;
+}
+
+.boton-pequeno {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.9rem;
+}
+
+.editar-servicio {
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--borde);
+}
+
+.editar-servicio summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.3rem;
+  color: var(--frambuesa-oscura);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.formulario-edicion {
+  margin-top: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 1rem;
+  background: var(--porcelana);
+}
+
+/* --- Horario semanal --- */
+
+.formulario-horario {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.semana-horario {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.dia-horario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  padding: 0.9rem 1rem;
+  border-left: 0.4rem solid var(--lavanda);
+  border-radius: 0 1.1rem 1.1rem 0;
+  background: var(--blanco);
+}
+
+.dia-nombre {
+  font-size: 1.25rem;
+}
+
+.dia-control {
+  display: flex;
+  align-items: center;
+}
+
+.interruptor-entrada {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.interruptor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.35rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.interruptor-pista {
+  position: relative;
+  display: inline-block;
+  width: 2.9rem;
+  height: 1.65rem;
+  border-radius: 999px;
+  background: var(--borde);
+}
+
+.interruptor-pista::after {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--blanco);
+}
+
+.interruptor-entrada:checked + .interruptor .interruptor-pista {
+  background: var(--frambuesa);
+}
+
+.interruptor-entrada:checked + .interruptor .interruptor-pista::after {
+  transform: translateX(1.25rem);
+}
+
+.interruptor-entrada:focus-visible + .interruptor .interruptor-pista {
+  outline: 3px solid var(--frambuesa);
+  outline-offset: 3px;
+}
+
+.horas-dia {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.campo-hora {
+  flex: 1;
+  min-width: 0;
+}
+
+.campo-hora input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.7rem;
+  padding: 0.4rem 0.55rem;
+  border: 2px solid var(--borde);
+  border-radius: 0.8rem;
+  background: var(--blanco);
+  color: var(--tinta);
+  font-family: var(--cuerpo);
+  font-size: 1rem;
+}
+
+.campo-hora input:focus-visible {
+  border-color: var(--frambuesa);
+}
+
+.guion-hora {
+  color: var(--tinta-suave);
+  font-weight: 700;
+}
+
+.acciones-horario {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.acciones-horario .ayuda-campo {
+  margin-top: 0;
+}
+
+@media (min-width: 48rem) {
+  .acceso {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+
+  .acceso-arte {
+    min-height: 100%;
+    padding: 2.25rem;
+  }
+
+  .acceso-formulario {
+    justify-content: center;
+    padding: 3rem;
+  }
+
+  .formulario-servicio {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.7fr) minmax(0, 0.9fr) auto;
+  }
+
+  .servicio-admin {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .servicio-admin-fila {
+    grid-column: 1;
+  }
+
+  .servicio-admin-acciones {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+
+  .editar-servicio {
+    grid-column: 1 / -1;
+  }
+
+  .dia-horario {
+    grid-template-columns: 10rem 8rem minmax(0, 1fr);
+  }
+
+  .horas-dia {
+    grid-column: auto;
+    justify-self: end;
+    width: min(100%, 22rem);
+  }
+
+  .acciones-horario {
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interruptor-pista,
+  .interruptor-pista::after {
+    transition: none;
+  }
+}

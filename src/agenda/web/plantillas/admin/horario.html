@@ -1,0 +1,45 @@
+{% extends "admin/base.html" %}
+{% block titulo %}Horario · Administración{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <h1>Horario de atención</h1>
+  <p>Marca los días que abres y define el tramo de cada uno. Los cambios no borran las citas ya agendadas.</p>
+</header>
+
+{% if error %}
+<p class="alerta-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<form class="formulario-horario" action="/admin/horario" method="post">
+  <div class="semana-horario">
+    {% for fila in filas %}
+    {% set indice = loop.index0 %}
+    <div class="dia-horario">
+      <h2 class="dia-nombre">{{ fila.nombre }}</h2>
+      <div class="dia-control">
+        <input class="interruptor-entrada" id="abre_{{ indice }}" name="abre_{{ indice }}" type="checkbox" value="1"{% if fila.abre %} checked{% endif %}>
+        <label class="interruptor" for="abre_{{ indice }}">
+          <span class="interruptor-pista" aria-hidden="true"></span>
+          <span>Abre</span>
+        </label>
+      </div>
+      <div class="horas-dia">
+        <div class="campo-hora">
+          <label class="visualmente-oculta" for="inicio_{{ indice }}">Hora de inicio del {{ fila.nombre|lower }}</label>
+          <input id="inicio_{{ indice }}" name="inicio_{{ indice }}" type="time" value="{{ fila.inicio }}">
+        </div>
+        <span class="guion-hora" aria-hidden="true">a</span>
+        <div class="campo-hora">
+          <label class="visualmente-oculta" for="fin_{{ indice }}">Hora de fin del {{ fila.nombre|lower }}</label>
+          <input id="fin_{{ indice }}" name="fin_{{ indice }}" type="time" value="{{ fila.fin }}">
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="acciones-horario">
+    <button class="boton boton-principal" type="submit">Guardar horario</button>
+    <p class="ayuda-campo">Los días sin marcar aparecen como cerrados en el catálogo.</p>
+  </div>
+</form>
+{% endblock %}

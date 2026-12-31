@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 
 from agenda.infraestructura.configuracion import Configuracion
+from agenda.infraestructura.seguridad import NOMBRE_COOKIE_SESION, verificar_cookie_sesion
 from agenda.infraestructura.repositorio_sqlite import (
     RepositorioCitasSQLite,
     RepositorioHorarioSQLite,
@@ -20,8 +21,25 @@ from agenda.servicios.gestor_horario import GestorHorario
 from agenda.servicios.gestor_servicios import GestorServicios
 
 
+class SesionRequerida(Exception):
+    pass
+
+
 def generar_token_cita() -> str:
     return secrets.token_urlsafe(32)
+
+
+def administradora_actual(request: Request) -> str:
+    config: Configuracion = request.app.state.config
+    valor = request.cookies.get(NOMBRE_COOKIE_SESION)
+    if not verificar_cookie_sesion(
+        valor,
+        request.app.state.reloj.ahora(),
+        config.clave_secreta,
+        config.admin_usuario,
+    ):
+        raise SesionRequerida
+    return config.admin_usuario
 
 
 def obtener_conexion(request: Request) -> Iterator[sqlite3.Connection]:

@@ -73,5 +73,12 @@ def formatear_fecha_larga(dia: date) -> str:
     return f"{_DIAS[dia.weekday()]}, {dia.day} de {_MESES[dia.month - 1]} de {dia.year}"
 
 
+def precio_para_entrada(centavos: int) -> str:
+    pesos, resto = divmod(centavos, 100)
+    if resto == 0:
+        return str(pesos)
+    return f"{pesos},{resto:02d}"
+
+
 def etiqueta_estado(estado: EstadoCita) -> str:
     return _ESTADOS[estado]

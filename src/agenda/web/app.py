@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -11,7 +12,9 @@ from agenda.dominio.reglas import formatear_precio_cop
 from agenda.infraestructura.configuracion import Configuracion
 from agenda.infraestructura.reloj import RelojSistema
 from agenda.servicios.puertos import Reloj
-from agenda.web.mensajes import etiqueta_estado, formatear_fecha_larga
+from agenda.web.dependencias import SesionRequerida
+from agenda.web.mensajes import etiqueta_estado, formatear_fecha_larga, precio_para_entrada
+from agenda.web.rutas_admin import router as router_admin
 from agenda.web.rutas_publicas import router as router_publico
 
 _DIRECTORIO_WEB = Path(__file__).resolve().parent
@@ -27,6 +30,7 @@ def crear_app(config: Configuracion, reloj: Reloj) -> FastAPI:
     plantillas = Jinja2Templates(directory=str(_DIRECTORIO_WEB / "plantillas"))
     plantillas.env.globals.update(
         precio_cop=formatear_precio_cop,
+        precio_entrada=precio_para_entrada,
         fecha_larga=formatear_fecha_larga,
         etiqueta_estado=etiqueta_estado,
     )
@@ -39,6 +43,11 @@ def crear_app(config: Configuracion, reloj: Reloj) -> FastAPI:
         name="estaticos",
     )
     app.include_router(router_publico)
+    app.include_router(router_admin)
+
+    @app.exception_handler(SesionRequerida)
+    async def manejar_sesion_requerida(request: Request, exc: SesionRequerida):
+        return RedirectResponse(url="/admin/login", status_code=303)
 
     @app.exception_handler(StarletteHTTPException)
     async def manejar_error_http(request: Request, exc: StarletteHTTPException):

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block cabecera %}
+<header class="cabecera cabecera-admin">
+  <a class="marca marca-admin" href="/admin">
+    <span class="marca-punto" aria-hidden="true"></span>
+    Salón de uñas
+    <span class="marca-admin-etiqueta">Administración</span>
+  </a>
+  <nav class="nav-admin" aria-label="Administración">
+    <a href="/admin/servicios"{% if seccion == "servicios" %} aria-current="page"{% endif %}>Servicios</a>
+    <a href="/admin/horario"{% if seccion == "horario" %} aria-current="page"{% endif %}>Horario</a>
+    <form class="form-salir" action="/admin/logout" method="post">
+      <button class="enlace-salir" type="submit">Cerrar sesión</button>
+    </form>
+  </nav>
+</header>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "admin/base.html" %}
+{% block titulo %}Servicios · Administración{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <h1>Servicios</h1>
+  <p>Lo que aparece en el catálogo. Edita duración y precio cuando cambien; las citas ya reservadas conservan lo que tenían.</p>
+</header>
+
+{% if error %}
+<p class="alerta-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<section class="panel-admin panel-nuevo" aria-labelledby="titulo-nuevo-servicio">
+  <h2 id="titulo-nuevo-servicio">Nuevo servicio</h2>
+  <form class="formulario-servicio" action="/admin/servicios" method="post">
+    <div class="campo campo-nombre">
+      <label for="servicio-nombre">Nombre</label>
+      <input id="servicio-nombre" name="nombre" type="text" value="{{ formulario.nombre }}" autocomplete="off">
+    </div>
+    <div class="campo">
+      <label for="servicio-duracion">Duración (min)</label>
+      <input id="servicio-duracion" name="duracion_min" type="text" inputmode="numeric" value="{{ formulario.duracion_min }}" autocomplete="off">
+    </div>
+    <div class="campo">
+      <label for="servicio-precio">Precio (COP)</label>
+      <input id="servicio-precio" name="precio" type="text" inputmode="decimal" value="{{ formulario.precio }}" autocomplete="off" aria-describedby="ayuda-precio">
+    </div>
+    <button class="boton boton-principal" type="submit">Guardar servicio</button>
+  </form>
+  <p id="ayuda-precio" class="ayuda-campo">Precio en pesos colombianos; puedes usar centavos con coma o punto (por ejemplo, 45000 o 60000,50).</p>
+</section>
+
+<section class="estanteria" aria-labelledby="titulo-todos-servicios">
+  <div class="seccion-cabecera">
+    <h2 id="titulo-todos-servicios">Todos los servicios</h2>
+    <p>Los inactivos no se muestran en el catálogo ni se pueden reservar.</p>
+  </div>
+  {% if not servicios %}
+  <p class="aviso">Aún no hay servicios. Crea el primero arriba.</p>
+  {% else %}
+  <ul class="lista-servicios">
+    {% for servicio in servicios %}
+    <li class="servicio-admin tono-{{ loop.index0 % 4 }}{% if not servicio.activo %} servicio-inactivo{% endif %}">
+      <div class="servicio-admin-fila">
+        <span class="esmalte esmalte-admin" aria-hidden="true"></span>
+        <div class="servicio-admin-datos">
+          <h3>{{ servicio.nombre }}</h3>
+          <p>{{ servicio.duracion_min }} min · {{ precio_cop(servicio.precio_centavos) }}</p>
+        </div>
+        <p class="estado-servicio {{ 'estado-activo' if servicio.activo else 'estado-inactivo' }}">{{ 'Activo' if servicio.activo else 'Inactivo' }}</p>
+      </div>
+      <div class="servicio-admin-acciones">
+        {% if servicio.activo %}
+        <form action="/admin/servicios/{{ servicio.id }}/desactivar" method="post">
+          <button class="boton boton-secundario boton-pequeno" type="submit">Desactivar<span class="visualmente-oculta"> {{ servicio.nombre }}</span></button>
+        </form>
+        {% endif %}
+        <form action="/admin/servicios/{{ servicio.id }}/eliminar" method="post">
+          <button class="boton boton-peligro boton-pequeno" type="submit">Eliminar<span class="visualmente-oculta"> {{ servicio.nombre }}</span></button>
+        </form>
+      </div>
+      {% set editando = edicion and edicion.id == servicio.id %}
+      <details class="editar-servicio"{% if editando %} open{% endif %}>
+        <summary>Editar<span class="visualmente-oculta"> {{ servicio.nombre }}</span></summary>
+        <form class="formulario-servicio formulario-edicion" action="/admin/servicios/{{ servicio.id }}" method="post">
+          <div class="campo campo-nombre">
+            <label for="edit-nombre-{{ servicio.id }}">Nombre</label>
+            <input id="edit-nombre-{{ servicio.id }}" name="nombre" type="text" value="{{ edicion.nombre if editando else servicio.nombre }}" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="edit-duracion-{{ servicio.id }}">Duración (min)</label>
+            <input id="edit-duracion-{{ servicio.id }}" name="duracion_min" type="text" inputmode="numeric" value="{{ edicion.duracion_min if editando else servicio.duracion_min }}" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="edit-precio-{{ servicio.id }}">Precio (COP)</label>
+            <input id="edit-precio-{{ servicio.id }}" name="precio" type="text" inputmode="decimal" value="{{ edicion.precio if editando else precio_entrada(servicio.precio_centavos) }}" autocomplete="off">
+          </div>
+          <button class="boton boton-secundario" type="submit">Guardar cambios</button>
+        </form>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}
