@@ -1,0 +1,20 @@
+# MEMORY.md
+
+Bitácora del proyecto (sin secretos). Se actualiza al terminar cada fase SDD.
+
+## 2026-12-31
+- Revisión inicial: skills en `.agents/skills/` y comandos SDD en `.opencode/commands/`.
+- Ajuste: `python-clean-domain` adaptada al proyecto, sin referencias a JobHunter Agent.
+- Decisión: crear primero la base SDD (constitución, `AGENTS.md`, `MEMORY.md`) y después redactar la spec 001.
+- Constitución terminada: `docs/constitution.md`, `AGENTS.md` y `MEMORY.md` aprobados y escritos (pendiente de ajustes futuros).
+- Spec 001 (`specs/001-agenda-citas/spec.md`) redactada en estado borrador; dudas abiertas resueltas por el usuario: cuenta única de administradora, ventana de reserva de 30 días y precio en pesos colombianos (COP) visible en el catálogo. Aprobada por el usuario.
+- Plan técnico redactado en `specs/001-agenda-citas/plan.md`; aprobado por el usuario (reprogramar solo citas activas).
+- Skills revisadas: `sdd`, `python-clean-domain` y `frontend-design` siguen vigentes. Creadas `fastapi-html` y `sqlite-repositorio` en `.agents/skills/` y añadidas a `AGENTS.md`.
+- Tareas redactadas en `specs/001-agenda-citas/tasks.md` (T1–T10, máximo 10); aprobadas al pedir "empieza".
+- T1 completada (tests primero, 51 en verde): proyecto uv (`pyproject.toml`, `uv.lock`, `.gitignore`), dominio en `src/agenda/dominio/modelos.py` y `reglas.py` (servicios, precios COP, datos de clienta, horario). Cubre RF-4, RF-7, RF-8, RF-13.
+- T2 completada (112 en verde): reglas puras de agenda, rejilla, ventana, huecos, validación de inicio, transiciones y cancelación. Añadida dependencia `tzdata` (Windows no trae base de zonas para `zoneinfo`). Cubre RF-11, 14, 15, 17, 18, 22, 23, 24.
+- T3 completada (132 en verde): `servicios/puertos.py`, `gestor_servicios.py`, `gestor_horario.py` y dobles en memoria en `tests/conftest.py`. Cubre RF-3 a RF-10.
+- T4 completada (151 en verde): `infraestructura/configuracion.py`, `reloj.py` y `repositorio_sqlite.py` (tres repositorios, transacción `BEGIN IMMEDIATE`, fechas UTC). Cubre RF-14, 15, 21, 25, RNF-2, RNF-6.
+  - Usuarios: salón (administradora) y clientas sin cuenta; reserva con nombre y teléfono, consulta y cancelación con enlace único.
+  - Agenda única, horario semanal, servicios con duración, citas en estados pendiente/confirmada/completada/cancelada, sin solapamientos.
+  - Fuera de alcance: pagos/señales, recordatorios automáticos, varias profesionales o sedes, cuentas de clienta.
