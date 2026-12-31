@@ -15,6 +15,8 @@ Bitácora del proyecto (sin secretos). Se actualiza al terminar cada fase SDD.
 - T2 completada (112 en verde): reglas puras de agenda, rejilla, ventana, huecos, validación de inicio, transiciones y cancelación. Añadida dependencia `tzdata` (Windows no trae base de zonas para `zoneinfo`). Cubre RF-11, 14, 15, 17, 18, 22, 23, 24.
 - T3 completada (132 en verde): `servicios/puertos.py`, `gestor_servicios.py`, `gestor_horario.py` y dobles en memoria en `tests/conftest.py`. Cubre RF-3 a RF-10.
 - T4 completada (151 en verde): `infraestructura/configuracion.py`, `reloj.py` y `repositorio_sqlite.py` (tres repositorios, transacción `BEGIN IMMEDIATE`, fechas UTC). Cubre RF-14, 15, 21, 25, RNF-2, RNF-6.
+- Versionado en git: repositorio inicializado en rama `main`; commit inicial `6c6ae9c` con base SDD y T1–T4.
+- T5 completada (170 en verde): `servicios/gestor_citas.py` (`ResultadoHuecos`, `huecos_disponibles`, `reservar`, `obtener_por_token`, `cancelar_por_token`) con instantánea del servicio, transacción exclusiva y token inyectado. Cubre RF-9, RF-11 a RF-20. Parada tras T5; siguiente T6.
   - Usuarios: salón (administradora) y clientas sin cuenta; reserva con nombre y teléfono, consulta y cancelación con enlace único.
   - Agenda única, horario semanal, servicios con duración, citas en estados pendiente/confirmada/completada/cancelada, sin solapamientos.
   - Fuera de alcance: pagos/señales, recordatorios automáticos, varias profesionales o sedes, cuentas de clienta.
