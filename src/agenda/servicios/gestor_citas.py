@@ -15,8 +15,10 @@ from agenda.dominio.modelos import (
 )
 from agenda.dominio.reglas import (
     calcular_huecos,
+    es_cita_activa,
     hay_apertura,
     puede_cancelar_clienta,
+    transicion_permitida,
     validar_datos_clienta,
     validar_inicio_cita,
 )
@@ -112,6 +114,48 @@ class GestorCitas:
             if not puede_cancelar_clienta(cita, self._reloj.ahora()):
                 raise ErrorDominio(CodigoError.CANCELACION_NO_PERMITIDA)
             return self._citas.actualizar(replace(cita, estado=EstadoCita.CANCELADA))
+
+    def listar(self) -> list[Cita]:
+        return self._citas.listar()
+
+    def obtener(self, cita_id: int) -> Cita:
+        cita = self._citas.obtener(cita_id)
+        if cita is None:
+            raise ErrorDominio(CodigoError.CITA_NO_ENCONTRADA)
+        return cita
+
+    def crear_manual(
+        self, servicio_id: int, inicio: datetime, nombre: str, telefono: str
+    ) -> Cita:
+        return self.reservar(servicio_id, inicio, nombre, telefono)
+
+    def reprogramar(self, cita_id: int, nuevo_inicio: datetime) -> Cita:
+        with self._citas.transaccion_exclusiva():
+            cita = self.obtener(cita_id)
+            if not es_cita_activa(cita):
+                raise ErrorDominio(CodigoError.TRANSICION_INVALIDA)
+            validar_inicio_cita(
+                nuevo_inicio,
+                cita.duracion_min,
+                self._horario.obtener(),
+                self._citas.listar_activas(),
+                self._reloj.ahora(),
+                self._zona,
+                cita_id_excluida=cita.id,
+            )
+            return self._citas.actualizar(replace(cita, inicio=nuevo_inicio))
+
+    def cambiar_estado(self, cita_id: int, nuevo_estado: EstadoCita) -> Cita:
+        with self._citas.transaccion_exclusiva():
+            cita = self.obtener(cita_id)
+            if not transicion_permitida(cita.estado, nuevo_estado):
+                raise ErrorDominio(CodigoError.TRANSICION_INVALIDA)
+            return self._citas.actualizar(replace(cita, estado=nuevo_estado))
+
+    def eliminar(self, cita_id: int) -> None:
+        with self._citas.transaccion_exclusiva():
+            self.obtener(cita_id)
+            self._citas.eliminar(cita_id)
 
     def _servicio_activo(self, servicio_id: int) -> Servicio:
         servicio = self._servicios.obtener(servicio_id)
