@@ -1,0 +1,51 @@
+{% extends "admin/base.html" %}
+{% block titulo %}Nueva cita · Administración{% endblock %}
+{% block contenido %}
+<p><a class="enlace-texto" href="/admin">Volver a las citas</a></p>
+<header class="cabecera-pagina">
+  <h1>Nueva cita</h1>
+  <p>Agenda una cita a mano. Se aplican las mismas reglas de horario, rejilla, futuro, ventana de 30 días y solapamiento que en la reserva pública.</p>
+</header>
+
+{% if error %}
+<p class="alerta-error" role="alert">{{ error }}</p>
+{% endif %}
+
+{% if not servicios %}
+<p class="aviso">No hay servicios activos. Crea o reactiva uno en <a href="/admin/servicios">Servicios</a> antes de agendar una cita.</p>
+{% else %}
+<section class="panel-admin" aria-labelledby="titulo-datos-cita">
+  <h2 id="titulo-datos-cita">Datos de la cita</h2>
+  <form class="formulario-cita" action="/admin/citas/nueva" method="post">
+    <div class="campo">
+      <label for="servicio_id">Servicio</label>
+      <select id="servicio_id" name="servicio_id">
+        {% for servicio in servicios %}
+        <option value="{{ servicio.id }}"{% if formulario.servicio_id == servicio.id|string %} selected{% endif %}>{{ servicio.nombre }} · {{ servicio.duracion_min }} min · {{ precio_cop(servicio.precio_centavos) }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="fecha">Fecha</label>
+      <input id="fecha" name="fecha" type="date" value="{{ formulario.fecha }}" autocomplete="off">
+    </div>
+    <div class="campo">
+      <label for="hora">Hora</label>
+      <input id="hora" name="hora" type="time" step="900" value="{{ formulario.hora }}" autocomplete="off" aria-describedby="ayuda-hora">
+    </div>
+    <div class="campo">
+      <label for="nombre">Nombre de la clienta</label>
+      <input id="nombre" name="nombre" type="text" value="{{ formulario.nombre }}" autocomplete="off">
+    </div>
+    <div class="campo">
+      <label for="telefono">Teléfono de la clienta</label>
+      <input id="telefono" name="telefono" type="text" inputmode="tel" value="{{ formulario.telefono }}" autocomplete="off">
+    </div>
+    <div class="acciones-cita">
+      <button class="boton boton-principal" type="submit">Crear cita</button>
+      <p id="ayuda-hora" class="ayuda-campo">La hora debe caer en la rejilla de 15 minutos y dentro del horario de atención.</p>
+    </div>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -116,7 +116,16 @@ def _horario(config: Configuracion) -> HorarioSemanal:
         conexion.close()
 
 
-def _guardar_cita(config: Configuracion, servicio: Servicio) -> Cita:
+def _guardar_cita(
+    config: Configuracion,
+    servicio: Servicio,
+    *,
+    inicio: datetime = LUNES_10,
+    estado: EstadoCita = EstadoCita.PENDIENTE,
+    token: str = "token-de-prueba",
+    nombre: str = "Laura",
+    telefono: str = "3001234567",
+) -> Cita:
     conexion = abrir_conexion(config.ruta_db)
     try:
         inicializar_esquema(conexion)
@@ -126,11 +135,11 @@ def _guardar_cita(config: Configuracion, servicio: Servicio) -> Cita:
                 servicio_nombre=servicio.nombre,
                 duracion_min=servicio.duracion_min,
                 precio_centavos=servicio.precio_centavos,
-                cliente_nombre="Laura",
-                cliente_telefono="3001234567",
-                inicio=LUNES_10,
-                estado=EstadoCita.PENDIENTE,
-                token="token-de-prueba",
+                cliente_nombre=nombre,
+                cliente_telefono=telefono,
+                inicio=inicio,
+                estado=estado,
+                token=token,
                 creada_en=AHORA,
                 id=None,
             )
@@ -174,7 +183,13 @@ def test_login_se_muestra_sin_sesion_es_html_semantico_y_no_filtra_secretos(clie
 
 
 def test_rutas_admin_sin_sesion_redirigen_a_login_y_no_modifican_nada(cliente, config):
-    for url in ("/admin", "/admin/servicios", "/admin/horario"):
+    for url in (
+        "/admin",
+        "/admin/servicios",
+        "/admin/horario",
+        "/admin/citas/nueva",
+        "/admin/citas/1",
+    ):
         respuesta = cliente.get(url, follow_redirects=False)
         assert respuesta.status_code == 303
         assert respuesta.headers["location"] == "/admin/login"
@@ -185,6 +200,10 @@ def test_rutas_admin_sin_sesion_redirigen_a_login_y_no_modifican_nada(cliente, c
         ("/admin/servicios/1/desactivar", {}),
         ("/admin/servicios/1/eliminar", {}),
         ("/admin/horario", {"abre_0": "1", "inicio_0": "09:00", "fin_0": "18:00"}),
+        ("/admin/citas/nueva", {}),
+        ("/admin/citas/1/reprogramar", {"fecha": "2027-01-04", "hora": "11:00"}),
+        ("/admin/citas/1/estado", {"estado": "confirmada"}),
+        ("/admin/citas/1/eliminar", {}),
         ("/admin/logout", {}),
     ]
     for url, datos in intentos:
@@ -213,8 +232,9 @@ def test_login_correcto_redirige_a_admin_y_fija_cookie_httponly_samesite_lax(cli
     assert HASH_ADMIN not in cookie
 
     panel = cliente.get("/admin", follow_redirects=False)
-    assert panel.status_code == 303
-    assert panel.headers["location"] == "/admin/servicios"
+    assert panel.status_code == 200
+    assert "Citas" in panel.text
+    assert 'href="/admin/citas/nueva"' in panel.text
 
     servicios = cliente.get("/admin/servicios")
     assert servicios.status_code == 200
@@ -684,3 +704,481 @@ def test_paginas_admin_son_html_semantico_sin_js_y_no_filtran_secretos(cliente, 
     assert css.status_code == 200
     assert ":focus-visible" in css.text
     assert "@media" in css.text
+
+
+# --- T9: citas ---
+
+
+LUNES_11 = datetime(2027, 1, 4, 11, 0, tzinfo=ZONA)
+LUNES_12 = datetime(2027, 1, 4, 12, 0, tzinfo=ZONA)
+
+
+def test_listado_admin_muestra_citas_ordenadas_y_enlaces(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    primera = _guardar_cita(
+        config, servicio, inicio=LUNES_11, nombre="Marta", telefono="3007778888", token="t-1"
+    )
+    segunda = _guardar_cita(
+        config, servicio, inicio=LUNES_10, nombre="Laura", telefono="3001234567", token="t-2"
+    )
+    _autenticar(cliente)
+
+    respuesta = cliente.get("/admin")
+
+    assert respuesta.status_code == 200
+    texto = respuesta.text
+    assert "Laura" in texto
+    assert "Marta" in texto
+    assert texto.index("Laura") < texto.index("Marta")
+    assert f'href="/admin/citas/{primera.id}"' in texto
+    assert f'href="/admin/citas/{segunda.id}"' in texto
+    assert 'href="/admin/citas/nueva"' in texto
+    assert "Nueva cita" in texto
+    assert "lunes, 4 de enero de 2027" in texto
+    assert "10:00" in texto
+    assert "11:00" in texto
+    assert "Pendiente" in texto
+
+
+def test_detalle_cita_sin_sesion_redirige_sin_mostrar_datos_y_con_sesion_los_muestra(
+    cliente, config
+):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    cita = _guardar_cita(config, servicio, nombre="Laura", telefono="3001234567")
+
+    sin_sesion = cliente.get(f"/admin/citas/{cita.id}", follow_redirects=False)
+    assert sin_sesion.status_code == 303
+    assert sin_sesion.headers["location"] == "/admin/login"
+    assert "Laura" not in sin_sesion.text
+    assert "3001234567" not in sin_sesion.text
+
+    _autenticar(cliente)
+    detalle = cliente.get(f"/admin/citas/{cita.id}")
+    assert detalle.status_code == 200
+    texto = detalle.text
+    assert "Laura" in texto
+    assert "3001234567" in texto
+    assert "Manicure" in texto
+    assert "$ 45.000 COP" in texto
+    assert 'href="/cita/token-de-prueba"' in texto
+    assert f'action="/admin/citas/{cita.id}/reprogramar"' in texto
+    assert f'action="/admin/citas/{cita.id}/eliminar"' in texto
+
+
+def test_crear_cita_valida_redirige_al_detalle_y_guarda_instantanea(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    _autenticar(cliente)
+
+    respuesta = cliente.post(
+        "/admin/citas/nueva",
+        data={
+            "servicio_id": str(servicio.id),
+            "fecha": "2027-01-04",
+            "hora": "10:00",
+            "nombre": "  Ana  ",
+            "telefono": " 3009998888 ",
+        },
+        follow_redirects=False,
+    )
+
+    assert respuesta.status_code == 303
+    guardadas = _citas(config)
+    assert len(guardadas) == 1
+    cita = guardadas[0]
+    assert respuesta.headers["location"] == f"/admin/citas/{cita.id}"
+    assert cita.estado is EstadoCita.PENDIENTE
+    assert cita.inicio == LUNES_10
+    assert cita.servicio_id == servicio.id
+    assert cita.servicio_nombre == "Manicure"
+    assert cita.duracion_min == 45
+    assert cita.precio_centavos == 4500000
+    assert cita.cliente_nombre == "Ana"
+    assert cita.cliente_telefono == "3009998888"
+    assert len(cita.token) >= 20
+    assert cita.creada_en == AHORA
+
+    detalle = cliente.get(respuesta.headers["location"])
+    assert detalle.status_code == 200
+    assert "Ana" in detalle.text
+    assert "10:00" in detalle.text
+
+    listado = cliente.get("/admin")
+    assert f'href="/admin/citas/{cita.id}"' in listado.text
+    assert "Ana" in listado.text
+
+    publico = cliente.get(f"/cita/{cita.token}")
+    assert publico.status_code == 200
+    assert "Ana" in publico.text
+
+    repetida = cliente.post(
+        "/admin/citas/nueva",
+        data={
+            "servicio_id": str(servicio.id),
+            "fecha": "2027-01-04",
+            "hora": "10:00",
+            "nombre": "Otra",
+            "telefono": "3000000000",
+        },
+        follow_redirects=False,
+    )
+    assert repetida.status_code == 409
+    assert "Ese hueco ya no está disponible. Elige otro." in repetida.text
+    assert 'value="Otra"' in repetida.text
+    assert len(_citas(config)) == 1
+
+
+def test_crear_cita_muestra_formulario_con_servicios_activos(cliente, config):
+    activo = _sembrar_servicio(config, nombre="Manicure")
+    inactivo = _sembrar_servicio(config, nombre="Pedicure", duracion_min=60, precio_centavos=6000000)
+    conexion = abrir_conexion(config.ruta_db)
+    try:
+        RepositorioServiciosSQLite(conexion).actualizar(replace(inactivo, activo=False))
+    finally:
+        conexion.close()
+    _autenticar(cliente)
+
+    formulario = cliente.get("/admin/citas/nueva")
+
+    assert formulario.status_code == 200
+    texto = formulario.text
+    assert 'action="/admin/citas/nueva"' in texto
+    assert 'name="servicio_id"' in texto
+    assert 'name="fecha"' in texto
+    assert 'name="hora"' in texto
+    assert 'name="nombre"' in texto
+    assert 'name="telefono"' in texto
+    assert f'value="{activo.id}"' in texto
+    assert "Manicure" in texto
+    assert "Pedicure" not in texto
+    assert '<label for="servicio_id">' in texto
+    assert '<label for="fecha">' in texto
+    assert '<label for="hora">' in texto
+    assert '<label for="nombre">' in texto
+    assert '<label for="telefono">' in texto
+
+
+@pytest.mark.parametrize(
+    ("datos", "status_code", "mensaje"),
+    [
+        (
+            {"servicio_id": "999", "fecha": "2027-01-04", "hora": "10:00", "nombre": "Ana", "telefono": "3001112222"},
+            404,
+            "Ese servicio ya no está disponible para reservas.",
+        ),
+        (
+            {"servicio_id": "abc", "fecha": "2027-01-04", "hora": "10:00", "nombre": "Ana", "telefono": "3001112222"},
+            400,
+            "Elige un servicio válido.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "04-01-2027", "hora": "10:00", "nombre": "Ana", "telefono": "3001112222"},
+            400,
+            "Escribe una fecha y una hora válidas.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2027-01-04", "hora": "25:00", "nombre": "Ana", "telefono": "3001112222"},
+            400,
+            "Escribe una fecha y una hora válidas.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2027-01-04", "hora": "10:00", "nombre": "  ", "telefono": "3001112222"},
+            400,
+            "Escribe el nombre y el teléfono de la clienta.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2027-01-04", "hora": "10:00", "nombre": "Ana", "telefono": ""},
+            400,
+            "Escribe el nombre y el teléfono de la clienta.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2026-12-30", "hora": "10:00", "nombre": "Ana", "telefono": "3001112222"},
+            409,
+            "Ese horario ya pasó. Elige otro hueco disponible.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2027-02-05", "hora": "10:00", "nombre": "Ana", "telefono": "3001112222"},
+            409,
+            "Solo puedes reservar dentro de los próximos 30 días.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2027-01-04", "hora": "10:07", "nombre": "Ana", "telefono": "3001112222"},
+            409,
+            "Las citas deben empezar en un múltiplo de 15 minutos.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2027-01-09", "hora": "10:00", "nombre": "Ana", "telefono": "3001112222"},
+            409,
+            "Ese horario está fuera de la atención del salón.",
+        ),
+        (
+            {"servicio_id": "1", "fecha": "2027-01-04", "hora": "17:30", "nombre": "Ana", "telefono": "3001112222"},
+            409,
+            "Ese horario está fuera de la atención del salón.",
+        ),
+    ],
+)
+def test_crear_cita_invalida_muestra_motivo_en_espanol_y_no_crea_nada(
+    cliente, config, datos, status_code, mensaje
+):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    datos = {**datos, "servicio_id": str(servicio.id) if datos["servicio_id"] == "1" else datos["servicio_id"]}
+    _autenticar(cliente)
+
+    respuesta = cliente.post("/admin/citas/nueva", data=datos, follow_redirects=False)
+
+    assert respuesta.status_code == status_code
+    assert respuesta.headers["content-type"].startswith("text/html")
+    assert 'role="alert"' in respuesta.text
+    assert mensaje in respuesta.text
+    if status_code == 400:
+        assert f'value="{datos["nombre"]}"' in respuesta.text or datos["nombre"].strip() == ""
+    assert _citas(config) == []
+
+
+def test_crear_cita_con_servicio_inactivo_responde_404(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    conexion = abrir_conexion(config.ruta_db)
+    try:
+        RepositorioServiciosSQLite(conexion).actualizar(replace(servicio, activo=False))
+    finally:
+        conexion.close()
+    _autenticar(cliente)
+
+    respuesta = cliente.post(
+        "/admin/citas/nueva",
+        data={
+            "servicio_id": str(servicio.id),
+            "fecha": "2027-01-04",
+            "hora": "10:00",
+            "nombre": "Ana",
+            "telefono": "3001112222",
+        },
+        follow_redirects=False,
+    )
+
+    assert respuesta.status_code == 404
+    assert "Ese servicio ya no está disponible para reservas." in respuesta.text
+    assert _citas(config) == []
+
+
+def test_reprogramar_cita_valida_libera_hueco_y_conserva_estado_token_e_instantanea(
+    cliente, config
+):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    cita = _guardar_cita(
+        config,
+        servicio,
+        inicio=LUNES_10,
+        estado=EstadoCita.CONFIRMADA,
+        token="token-fijo",
+    )
+    _autenticar(cliente)
+
+    antes = cliente.get(f"/reservar?servicio_id={servicio.id}&fecha=2027-01-04")
+    assert "inicio=2027-01-04T10:00" not in antes.text
+    assert "inicio=2027-01-04T11:00" in antes.text
+
+    respuesta = cliente.post(
+        f"/admin/citas/{cita.id}/reprogramar",
+        data={"fecha": "2027-01-04", "hora": "11:00"},
+        follow_redirects=False,
+    )
+
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == f"/admin/citas/{cita.id}"
+    actual = _citas(config)[0]
+    assert actual.inicio == LUNES_11
+    assert actual.estado is EstadoCita.CONFIRMADA
+    assert actual.token == "token-fijo"
+    assert actual.cliente_nombre == "Laura"
+    assert actual.servicio_nombre == "Manicure"
+    assert actual.duracion_min == 45
+    assert actual.precio_centavos == 4500000
+
+    despues = cliente.get(f"/reservar?servicio_id={servicio.id}&fecha=2027-01-04")
+    assert "inicio=2027-01-04T10:00" in despues.text
+    assert "inicio=2027-01-04T11:00" not in despues.text
+
+
+def test_reprogramar_invalido_conserva_la_cita_original(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    cita = _guardar_cita(config, servicio, inicio=LUNES_10, token="token-fijo")
+    _guardar_cita(config, servicio, inicio=LUNES_12, token="token-otra")
+    _autenticar(cliente)
+    original = cita
+
+    casos = [
+        ({"fecha": "2027-01-04", "hora": "12:00"}, 409, "Ese hueco ya no está disponible. Elige otro."),
+        ({"fecha": "2027-01-04", "hora": "17:30"}, 409, "Ese horario está fuera de la atención del salón."),
+        ({"fecha": "2026-12-30", "hora": "10:00"}, 409, "Ese horario ya pasó. Elige otro hueco disponible."),
+        ({"fecha": "2027-01-04", "hora": "11:07"}, 409, "Las citas deben empezar en un múltiplo de 15 minutos."),
+        ({"fecha": "2027-01-09", "hora": "10:00"}, 409, "Ese horario está fuera de la atención del salón."),
+        ({"fecha": "04-01-2027", "hora": "11:00"}, 400, "Escribe una fecha y una hora válidas."),
+        ({"fecha": "2027-01-04", "hora": "25:00"}, 400, "Escribe una fecha y una hora válidas."),
+    ]
+    for datos, status_code, mensaje in casos:
+        respuesta = cliente.post(
+            f"/admin/citas/{cita.id}/reprogramar", data=datos, follow_redirects=False
+        )
+        assert respuesta.status_code == status_code, datos
+        assert 'role="alert"' in respuesta.text, datos
+        assert mensaje in respuesta.text, datos
+        actual = [guardada for guardada in _citas(config) if guardada.id == original.id]
+        assert actual == [original], datos
+
+
+def test_reprogramar_cita_terminal_se_rechaza_sin_cambiar(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    cita = _guardar_cita(config, servicio, inicio=LUNES_10, estado=EstadoCita.COMPLETADA)
+    _autenticar(cliente)
+
+    respuesta = cliente.post(
+        f"/admin/citas/{cita.id}/reprogramar",
+        data={"fecha": "2027-01-04", "hora": "11:00"},
+        follow_redirects=False,
+    )
+
+    assert respuesta.status_code == 409
+    assert "Solo puedes reprogramar citas pendientes o confirmadas." in respuesta.text
+    assert _citas(config) == [cita]
+
+
+def test_botones_de_estado_solo_en_transiciones_permitidas_y_transicion_invalida_rechazada(
+    cliente, config
+):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    cita = _guardar_cita(config, servicio)
+    _autenticar(cliente)
+
+    pendiente = cliente.get(f"/admin/citas/{cita.id}").text
+    for estado in ("confirmada", "completada", "cancelada"):
+        assert f'name="estado" value="{estado}"' in pendiente
+
+    cambio = cliente.post(
+        f"/admin/citas/{cita.id}/estado",
+        data={"estado": "confirmada"},
+        follow_redirects=False,
+    )
+    assert cambio.status_code == 303
+    assert cambio.headers["location"] == f"/admin/citas/{cita.id}"
+    assert _citas(config)[0].estado is EstadoCita.CONFIRMADA
+
+    confirmada = cliente.get(f"/admin/citas/{cita.id}").text
+    assert 'name="estado" value="confirmada"' not in confirmada
+    assert 'name="estado" value="completada"' in confirmada
+    assert 'name="estado" value="cancelada"' in confirmada
+
+    completada = cliente.post(
+        f"/admin/citas/{cita.id}/estado",
+        data={"estado": "completada"},
+        follow_redirects=False,
+    )
+    assert completada.status_code == 303
+    assert _citas(config)[0].estado is EstadoCita.COMPLETADA
+
+    terminal = cliente.get(f"/admin/citas/{cita.id}").text
+    assert 'name="estado"' not in terminal
+    assert f'action="/admin/citas/{cita.id}/reprogramar"' not in terminal
+    assert f'action="/admin/citas/{cita.id}/eliminar"' in terminal
+
+    rechazo = cliente.post(
+        f"/admin/citas/{cita.id}/estado",
+        data={"estado": "cancelada"},
+        follow_redirects=False,
+    )
+    assert rechazo.status_code == 409
+    assert "Ese cambio de estado no está permitido." in rechazo.text
+    assert _citas(config)[0].estado is EstadoCita.COMPLETADA
+
+    invalido = cliente.post(
+        f"/admin/citas/{cita.id}/estado",
+        data={"estado": "inventado"},
+        follow_redirects=False,
+    )
+    assert invalido.status_code == 400
+    assert "Ese cambio de estado no está permitido." in invalido.text
+    assert _citas(config)[0].estado is EstadoCita.COMPLETADA
+
+
+def test_eliminar_cita_libera_hueco_y_su_enlace_da_404(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    cita = _guardar_cita(config, servicio, token="token-eliminada")
+    _autenticar(cliente)
+
+    respuesta = cliente.post(
+        f"/admin/citas/{cita.id}/eliminar", data={}, follow_redirects=False
+    )
+
+    assert respuesta.status_code == 303
+    assert respuesta.headers["location"] == "/admin"
+    assert _citas(config) == []
+
+    enlace = cliente.get("/cita/token-eliminada")
+    assert enlace.status_code == 404
+    assert "No encontramos esa cita." in enlace.text
+
+    selector = cliente.get(f"/reservar?servicio_id={servicio.id}&fecha=2027-01-04")
+    assert "inicio=2027-01-04T10:00" in selector.text
+
+    detalle = cliente.get(f"/admin/citas/{cita.id}")
+    assert detalle.status_code == 404
+    assert "No encontramos esa cita." in detalle.text
+
+
+@pytest.mark.parametrize(
+    ("metodo", "ruta", "datos"),
+    [
+        ("get", "/admin/citas/999", None),
+        ("post", "/admin/citas/999/reprogramar", {"fecha": "2027-01-04", "hora": "11:00"}),
+        ("post", "/admin/citas/999/estado", {"estado": "confirmada"}),
+        ("post", "/admin/citas/999/eliminar", {}),
+    ],
+)
+def test_acciones_admin_sobre_cita_inexistente_responden_404_en_espanol(
+    cliente, metodo, ruta, datos
+):
+    _autenticar(cliente)
+
+    if metodo == "get":
+        respuesta = cliente.get(ruta)
+    else:
+        respuesta = cliente.post(ruta, data=datos, follow_redirects=False)
+
+    assert respuesta.status_code == 404
+    assert respuesta.headers["content-type"].startswith("text/html")
+    assert "No encontramos esa cita." in respuesta.text
+    assert "Citas" in respuesta.text
+
+
+def test_paginas_admin_de_citas_son_html_semantico_sin_js_y_no_filtran_secretos(
+    cliente, config
+):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    cita = _guardar_cita(config, servicio)
+    _autenticar(cliente)
+
+    for url in ("/admin", "/admin/citas/nueva", f"/admin/citas/{cita.id}"):
+        respuesta = cliente.get(url)
+        assert respuesta.status_code == 200, url
+        texto = respuesta.text
+        assert '<html lang="es">' in texto, url
+        assert 'name="viewport"' in texto, url
+        assert 'href="#contenido"' in texto, url
+        assert "<main" in texto, url
+        assert "<script" not in texto.lower(), url
+        assert "http://" not in texto, url
+        assert "https://" not in texto, url
+        assert config.admin_hash not in texto, url
+        assert config.clave_secreta not in texto, url
+        assert "clave-segura" not in texto, url

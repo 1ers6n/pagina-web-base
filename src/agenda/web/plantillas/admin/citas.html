@@ -1,0 +1,31 @@
+{% extends "admin/base.html" %}
+{% block titulo %}Citas · Administración{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina cabecera-citas">
+  <div>
+    <h1>Citas</h1>
+    <p>Todas las citas del salón, de la más próxima a la más lejana. Abre una para confirmar, completar, reprogramar o eliminar.</p>
+  </div>
+  <a class="boton boton-principal" href="/admin/citas/nueva">Nueva cita</a>
+</header>
+
+{% if not citas %}
+<p class="aviso">Aún no hay citas agendadas. Puedes crear la primera a mano o esperar a que lleguen desde el catálogo.</p>
+{% else %}
+<ul class="lista-citas">
+  {% for cita in citas %}
+  <li class="cita-admin estado-fila-{{ cita.estado.value }}">
+    <a class="cita-admin-enlace" href="/admin/citas/{{ cita.id }}">
+      <span class="cita-admin-fecha">
+        <strong>{{ fecha_larga(cita.inicio.date()) }}</strong>
+        <span>{{ cita.inicio.strftime('%H:%M') }} · {{ cita.duracion_min }} min</span>
+      </span>
+      <span class="cita-admin-servicio">{{ cita.servicio_nombre }}</span>
+      <span class="cita-admin-clienta">{{ cita.cliente_nombre }} · {{ cita.cliente_telefono }}</span>
+      <span class="estado estado-{{ cita.estado.value }}">{{ etiqueta_estado(cita.estado) }}</span>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

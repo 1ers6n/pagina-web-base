@@ -1,0 +1,9 @@
+{% extends "admin/base.html" %}
+{% block titulo %}No encontrado · Administración{% endblock %}
+{% block contenido %}
+<header class="cabecera-pagina">
+  <h1>No encontrado</h1>
+</header>
+<p class="alerta-error" role="alert">{{ mensaje }}</p>
+<p><a class="enlace-texto" href="/admin">Volver a las citas</a></p>
+{% endblock %}

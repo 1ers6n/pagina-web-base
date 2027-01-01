@@ -1224,3 +1224,166 @@ p {
     transition: none;
   }
 }
+
+/* --- Administración: citas --- */
+
+.cabecera-citas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.cabecera-citas .boton {
+  text-decoration: none;
+}
+
+.lista-citas {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cita-admin {
+  border-left: 0.45rem solid var(--frambuesa);
+  border-radius: 0 1.1rem 1.1rem 0;
+  background: var(--blanco);
+}
+
+.cita-admin.estado-fila-completada {
+  border-left-color: var(--menta);
+}
+
+.cita-admin.estado-fila-cancelada {
+  border-left-color: var(--borde);
+  background: #f1eaf2;
+}
+
+.cita-admin-enlace {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  color: var(--tinta);
+  text-decoration: none;
+}
+
+.cita-admin-enlace:hover {
+  background: var(--porcelana);
+}
+
+.cita-admin-fecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+}
+
+.cita-admin-fecha span {
+  color: var(--tinta-suave);
+  font-weight: 700;
+}
+
+.cita-admin-servicio {
+  font-family: var(--display);
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.cita-admin-clienta {
+  color: var(--tinta-suave);
+}
+
+.cita-admin .estado {
+  justify-self: start;
+  margin-top: 0.2rem;
+}
+
+.comprobante-admin {
+  max-width: none;
+}
+
+.formulario-cita,
+.formulario-reprogramar {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.formulario-cita select {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.45rem 0.65rem;
+  border: 2px solid var(--borde);
+  border-radius: 0.85rem;
+  background: var(--blanco);
+  color: var(--tinta);
+  font-family: var(--cuerpo);
+  font-size: 1rem;
+}
+
+.formulario-cita select:focus-visible {
+  border-color: var(--frambuesa);
+}
+
+.acciones-estado,
+.reprogramar-cita,
+.eliminar-cita {
+  margin-top: 1.4rem;
+  padding-top: 1.1rem;
+  border-top: 1px dashed var(--borde);
+}
+
+.acciones-estado h2,
+.reprogramar-cita h2,
+.eliminar-cita h2 {
+  margin-bottom: 0.7rem;
+  font-size: 1.3rem;
+}
+
+.botones-estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.botones-estado form,
+.eliminar-cita form {
+  margin: 0;
+}
+
+.eliminar-cita p {
+  margin-bottom: 0.7rem;
+  color: var(--tinta-suave);
+}
+
+@media (min-width: 48rem) {
+  .cabecera-citas {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .cita-admin-enlace {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .cita-admin .estado {
+    margin-top: 0;
+  }
+
+  .formulario-cita {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .formulario-cita .acciones-cita {
+    grid-column: 1 / -1;
+  }
+
+  .formulario-reprogramar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}

@@ -1,24 +1,30 @@
 from __future__ import annotations
 
 import hmac
-from datetime import time
+from datetime import date, datetime, time
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
-from agenda.dominio.modelos import CodigoError, ErrorDominio, TramoApertura
-from agenda.dominio.reglas import parsear_precio_cop
+from agenda.dominio.modelos import CodigoError, ErrorDominio, EstadoCita, TramoApertura
+from agenda.dominio.reglas import (
+    es_cita_activa,
+    parsear_precio_cop,
+    transicion_permitida,
+)
 from agenda.infraestructura.seguridad import (
     DURACION_SESION_SEGUNDOS,
     NOMBRE_COOKIE_SESION,
     crear_cookie_sesion,
     verificar_password,
 )
+from agenda.servicios.gestor_citas import GestorCitas
 from agenda.servicios.gestor_horario import GestorHorario
 from agenda.servicios.gestor_servicios import GestorServicios
 from agenda.web.dependencias import (
     administradora_actual,
+    obtener_gestor_citas,
     obtener_gestor_horario,
     obtener_gestor_servicios,
 )
@@ -29,14 +35,41 @@ router = APIRouter(prefix="/admin")
 AdminDep = Annotated[str, Depends(administradora_actual)]
 ServiciosDep = Annotated[GestorServicios, Depends(obtener_gestor_servicios)]
 HorarioDep = Annotated[GestorHorario, Depends(obtener_gestor_horario)]
+CitasDep = Annotated[GestorCitas, Depends(obtener_gestor_citas)]
 
 _DIAS_SEMANA = ("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo")
 _MENSAJE_LOGIN = "Usuario o contraseña incorrectos."
 _MENSAJE_HORAS_INVALIDAS = (
     "Escribe una hora de inicio y de fin válidas en cada día que abre."
 )
+_MENSAJE_FECHA_HORA = "Escribe una fecha y una hora válidas."
+_MENSAJE_CLIENTA_ADMIN = "Escribe el nombre y el teléfono de la clienta."
+_MENSAJE_REPROGRAMAR_TERMINAL = (
+    "Solo puedes reprogramar citas pendientes o confirmadas."
+)
+_MENSAJE_CITA_NO_ENCONTRADA = "No encontramos esa cita."
 _HORA_INICIO_DEFECTO = "09:00"
 _HORA_FIN_DEFECTO = "18:00"
+_CODIGOS_AGENDA = frozenset(
+    {
+        CodigoError.EN_PASADO,
+        CodigoError.FUERA_DE_VENTANA,
+        CodigoError.FUERA_DE_REJILLA,
+        CodigoError.FUERA_DE_HORARIO,
+        CodigoError.SOLAPAMIENTO,
+    }
+)
+_ACCIONES_ESTADO = {
+    EstadoCita.PENDIENTE: (
+        (EstadoCita.CONFIRMADA, "Confirmar"),
+        (EstadoCita.COMPLETADA, "Marcar como completada"),
+        (EstadoCita.CANCELADA, "Cancelar cita"),
+    ),
+    EstadoCita.CONFIRMADA: (
+        (EstadoCita.COMPLETADA, "Marcar como completada"),
+        (EstadoCita.CANCELADA, "Cancelar cita"),
+    ),
+}
 
 
 class _HoraInvalida(ValueError):
@@ -154,8 +187,12 @@ def _leer_servicio(nombre: str, duracion_min: str, precio: str) -> tuple[str, in
 
 
 @router.get("")
-def panel(_: AdminDep):
-    return RedirectResponse(url="/admin/servicios", status_code=303)
+def panel(request: Request, _: AdminDep, gestor: CitasDep):
+    return _render(
+        request,
+        "admin/citas.html",
+        {"seccion": "citas", "citas": gestor.listar()},
+    )
 
 
 # --- Sesión ---
@@ -385,3 +422,260 @@ def guardar_horario(
             request, filas, error=mensaje_error(exc.codigo), status_code=400
         )
     return RedirectResponse(url="/admin/horario", status_code=303)
+
+
+# --- Citas ---
+
+
+def _parsear_fecha_hora(fecha: str, hora: str, request: Request) -> datetime | None:
+    try:
+        dia = date.fromisoformat(fecha.strip())
+        momento = time.fromisoformat(hora.strip())
+    except ValueError:
+        return None
+    zona = request.app.state.config.zona
+    return datetime.combine(dia, momento, tzinfo=zona)
+
+
+def _render_error_admin(request: Request, mensaje: str, status_code: int):
+    return _render(
+        request,
+        "admin/error.html",
+        {"seccion": "citas", "mensaje": mensaje},
+        status_code=status_code,
+    )
+
+
+def _render_nueva_cita(
+    request: Request,
+    gestor_servicios: GestorServicios,
+    formulario: dict[str, str],
+    *,
+    error: str | None = None,
+    status_code: int = 200,
+):
+    return _render(
+        request,
+        "admin/cita_nueva.html",
+        {
+            "seccion": "citas",
+            "servicios": gestor_servicios.listar_publicos(),
+            "formulario": formulario,
+            "error": error,
+        },
+        status_code=status_code,
+    )
+
+
+def _render_detalle_cita(
+    request: Request,
+    cita,
+    *,
+    error: str | None = None,
+    formulario: dict[str, str] | None = None,
+    status_code: int = 200,
+):
+    acciones = _ACCIONES_ESTADO.get(cita.estado, ())
+    estados_permitidos = [
+        {"valor": estado.value, "etiqueta": etiqueta}
+        for estado, etiqueta in acciones
+        if transicion_permitida(cita.estado, estado)
+    ]
+    return _render(
+        request,
+        "admin/cita_detalle.html",
+        {
+            "seccion": "citas",
+            "cita": cita,
+            "puede_reprogramar": es_cita_activa(cita),
+            "estados_permitidos": estados_permitidos,
+            "formulario": formulario
+            or {
+                "fecha": cita.inicio.strftime("%Y-%m-%d"),
+                "hora": cita.inicio.strftime("%H:%M"),
+            },
+            "error": error,
+        },
+        status_code=status_code,
+    )
+
+
+@router.get("/citas/nueva")
+def mostrar_cita_nueva(request: Request, _: AdminDep, gestor: ServiciosDep):
+    return _render_nueva_cita(
+        request,
+        gestor,
+        {"servicio_id": "", "fecha": "", "hora": "", "nombre": "", "telefono": ""},
+    )
+
+
+@router.post("/citas/nueva")
+def crear_cita(
+    request: Request,
+    _: AdminDep,
+    gestor: CitasDep,
+    gestor_servicios: ServiciosDep,
+    servicio_id: str = Form(""),
+    fecha: str = Form(""),
+    hora: str = Form(""),
+    nombre: str = Form(""),
+    telefono: str = Form(""),
+):
+    formulario = {
+        "servicio_id": servicio_id,
+        "fecha": fecha,
+        "hora": hora,
+        "nombre": nombre,
+        "telefono": telefono,
+    }
+    try:
+        sid = int(servicio_id.strip())
+    except ValueError:
+        return _render_nueva_cita(
+            request,
+            gestor_servicios,
+            formulario,
+            error="Elige un servicio válido.",
+            status_code=400,
+        )
+    inicio = _parsear_fecha_hora(fecha, hora, request)
+    if inicio is None:
+        return _render_nueva_cita(
+            request,
+            gestor_servicios,
+            formulario,
+            error=_MENSAJE_FECHA_HORA,
+            status_code=400,
+        )
+    try:
+        cita = gestor.crear_manual(sid, inicio, nombre, telefono)
+    except ErrorDominio as exc:
+        if exc.codigo in (CodigoError.SERVICIO_NO_DISPONIBLE, CodigoError.SERVICIO_NO_ENCONTRADO):
+            return _render_nueva_cita(
+                request,
+                gestor_servicios,
+                formulario,
+                error=mensaje_error(CodigoError.SERVICIO_NO_DISPONIBLE),
+                status_code=404,
+            )
+        if exc.codigo is CodigoError.DATOS_CLIENTA_INVALIDOS:
+            return _render_nueva_cita(
+                request,
+                gestor_servicios,
+                formulario,
+                error=_MENSAJE_CLIENTA_ADMIN,
+                status_code=400,
+            )
+        if exc.codigo in _CODIGOS_AGENDA:
+            return _render_nueva_cita(
+                request,
+                gestor_servicios,
+                formulario,
+                error=mensaje_error(exc.codigo),
+                status_code=409,
+            )
+        raise
+    return RedirectResponse(url=f"/admin/citas/{cita.id}", status_code=303)
+
+
+@router.get("/citas/{cita_id}")
+def ver_cita_admin(request: Request, cita_id: int, _: AdminDep, gestor: CitasDep):
+    try:
+        cita = gestor.obtener(cita_id)
+    except ErrorDominio:
+        return _render_error_admin(request, _MENSAJE_CITA_NO_ENCONTRADA, 404)
+    return _render_detalle_cita(request, cita)
+
+
+@router.post("/citas/{cita_id}/reprogramar")
+def reprogramar_cita(
+    request: Request,
+    cita_id: int,
+    _: AdminDep,
+    gestor: CitasDep,
+    fecha: str = Form(""),
+    hora: str = Form(""),
+):
+    formulario = {"fecha": fecha, "hora": hora}
+    try:
+        cita = gestor.obtener(cita_id)
+    except ErrorDominio:
+        return _render_error_admin(request, _MENSAJE_CITA_NO_ENCONTRADA, 404)
+    inicio = _parsear_fecha_hora(fecha, hora, request)
+    if inicio is None:
+        return _render_detalle_cita(
+            request,
+            cita,
+            error=_MENSAJE_FECHA_HORA,
+            formulario=formulario,
+            status_code=400,
+        )
+    try:
+        gestor.reprogramar(cita_id, inicio)
+    except ErrorDominio as exc:
+        if exc.codigo is CodigoError.CITA_NO_ENCONTRADA:
+            return _render_error_admin(request, _MENSAJE_CITA_NO_ENCONTRADA, 404)
+        if exc.codigo is CodigoError.TRANSICION_INVALIDA:
+            return _render_detalle_cita(
+                request,
+                cita,
+                error=_MENSAJE_REPROGRAMAR_TERMINAL,
+                formulario=formulario,
+                status_code=409,
+            )
+        if exc.codigo in _CODIGOS_AGENDA:
+            return _render_detalle_cita(
+                request,
+                cita,
+                error=mensaje_error(exc.codigo),
+                formulario=formulario,
+                status_code=409,
+            )
+        raise
+    return RedirectResponse(url=f"/admin/citas/{cita_id}", status_code=303)
+
+
+@router.post("/citas/{cita_id}/estado")
+def cambiar_estado_cita(
+    cita_id: int,
+    request: Request,
+    _: AdminDep,
+    gestor: CitasDep,
+    estado: str = Form(""),
+):
+    try:
+        nuevo_estado = EstadoCita(estado.strip())
+    except ValueError:
+        try:
+            cita = gestor.obtener(cita_id)
+        except ErrorDominio:
+            return _render_error_admin(request, _MENSAJE_CITA_NO_ENCONTRADA, 404)
+        return _render_detalle_cita(
+            request,
+            cita,
+            error=mensaje_error(CodigoError.TRANSICION_INVALIDA),
+            status_code=400,
+        )
+    try:
+        gestor.cambiar_estado(cita_id, nuevo_estado)
+    except ErrorDominio as exc:
+        if exc.codigo is CodigoError.CITA_NO_ENCONTRADA:
+            return _render_error_admin(request, _MENSAJE_CITA_NO_ENCONTRADA, 404)
+        if exc.codigo is CodigoError.TRANSICION_INVALIDA:
+            return _render_detalle_cita(
+                request,
+                gestor.obtener(cita_id),
+                error=mensaje_error(exc.codigo),
+                status_code=409,
+            )
+        raise
+    return RedirectResponse(url=f"/admin/citas/{cita_id}", status_code=303)
+
+
+@router.post("/citas/{cita_id}/eliminar")
+def eliminar_cita(cita_id: int, request: Request, _: AdminDep, gestor: CitasDep):
+    try:
+        gestor.eliminar(cita_id)
+    except ErrorDominio:
+        return _render_error_admin(request, _MENSAJE_CITA_NO_ENCONTRADA, 404)
+    return RedirectResponse(url="/admin", status_code=303)

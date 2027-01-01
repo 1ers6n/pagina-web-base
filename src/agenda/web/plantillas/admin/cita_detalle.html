@@ -1,0 +1,86 @@
+{% extends "admin/base.html" %}
+{% block titulo %}Cita de {{ cita.cliente_nombre }} · Administración{% endblock %}
+{% block contenido %}
+<p><a class="enlace-texto" href="/admin">Volver a las citas</a></p>
+<header class="cabecera-pagina">
+  <p class="etiqueta-sutil">Cita #{{ cita.id }}</p>
+  <h1>{{ cita.servicio_nombre }}</h1>
+  <p class="estado estado-{{ cita.estado.value }}">{{ etiqueta_estado(cita.estado) }}</p>
+</header>
+
+{% if error %}
+<p class="alerta-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<article class="comprobante comprobante-admin">
+  <dl class="datos-cita">
+    <div>
+      <dt>Fecha</dt>
+      <dd>{{ fecha_larga(cita.inicio.date()) }}</dd>
+    </div>
+    <div>
+      <dt>Hora</dt>
+      <dd>{{ cita.inicio.strftime('%H:%M') }}</dd>
+    </div>
+    <div>
+      <dt>Duración</dt>
+      <dd>{{ cita.duracion_min }} min</dd>
+    </div>
+    <div>
+      <dt>Precio</dt>
+      <dd>{{ precio_cop(cita.precio_centavos) }}</dd>
+    </div>
+    <div>
+      <dt>Clienta</dt>
+      <dd>{{ cita.cliente_nombre }}</dd>
+    </div>
+    <div>
+      <dt>Teléfono</dt>
+      <dd>{{ cita.cliente_telefono }}</dd>
+    </div>
+  </dl>
+  <p><a class="enlace-texto" href="/cita/{{ cita.token }}">Abrir enlace de la clienta</a></p>
+
+  {% if estados_permitidos %}
+  <section class="acciones-estado" aria-labelledby="titulo-estado">
+    <h2 id="titulo-estado">Cambiar estado</h2>
+    <div class="botones-estado">
+      {% for accion in estados_permitidos %}
+      <form action="/admin/citas/{{ cita.id }}/estado" method="post">
+        <input type="hidden" name="estado" value="{{ accion.valor }}">
+        <button class="boton {{ 'boton-peligro' if accion.valor == 'cancelada' else 'boton-secundario' }}" type="submit">{{ accion.etiqueta }}</button>
+      </form>
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}
+  <p class="aviso">Esta cita ya está {{ etiqueta_estado(cita.estado)|lower }} y no admite más cambios de estado.</p>
+  {% endif %}
+
+  {% if puede_reprogramar %}
+  <section class="reprogramar-cita" aria-labelledby="titulo-reprogramar">
+    <h2 id="titulo-reprogramar">Reprogramar</h2>
+    <form class="formulario-reprogramar" action="/admin/citas/{{ cita.id }}/reprogramar" method="post">
+      <div class="campo">
+        <label for="reprogramar-fecha">Nueva fecha</label>
+        <input id="reprogramar-fecha" name="fecha" type="date" value="{{ formulario.fecha }}" autocomplete="off">
+      </div>
+      <div class="campo">
+        <label for="reprogramar-hora">Nueva hora</label>
+        <input id="reprogramar-hora" name="hora" type="time" step="900" value="{{ formulario.hora }}" autocomplete="off">
+      </div>
+      <button class="boton boton-secundario" type="submit">Reprogramar cita</button>
+    </form>
+    <p class="ayuda-campo">Conserva el estado, el enlace y los datos de la clienta; libera el hueco anterior.</p>
+  </section>
+  {% endif %}
+
+  <section class="eliminar-cita" aria-labelledby="titulo-eliminar">
+    <h2 id="titulo-eliminar">Eliminar</h2>
+    <p>Borra la cita definitivamente, libera su hueco y su enlace deja de existir.</p>
+    <form action="/admin/citas/{{ cita.id }}/eliminar" method="post">
+      <button class="boton boton-peligro" type="submit">Eliminar cita</button>
+    </form>
+  </section>
+</article>
+{% endblock %}
