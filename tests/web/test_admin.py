@@ -43,7 +43,7 @@ def config(tmp_path) -> Configuracion:
         admin_hash=HASH_ADMIN,
         clave_secreta="clave-de-prueba",
         zona_horaria="America/Bogota",
-        cookie_segura=False,
+        modo_local=True,
     )
 
 
@@ -259,10 +259,10 @@ def test_login_incorrecto_muestra_mensaje_generico_y_no_crea_sesion(cliente):
     assert cliente.get("/admin/servicios", follow_redirects=False).status_code == 303
 
 
-def test_cookie_lleva_secure_cuando_la_configuracion_lo_pide(config, reloj):
-    app = crear_app(replace(config, cookie_segura=True), reloj)
+def test_cookie_lleva_secure_en_produccion(config, reloj):
+    app = crear_app(replace(config, modo_local=False), reloj)
 
-    with TestClient(app) as cliente:
+    with TestClient(app, base_url="https://testserver") as cliente:
         respuesta = _login(cliente)
 
     assert respuesta.status_code == 303

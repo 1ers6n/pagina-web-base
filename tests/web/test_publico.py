@@ -45,7 +45,7 @@ def config(tmp_path) -> Configuracion:
         admin_hash="hash",
         clave_secreta="clave-de-prueba",
         zona_horaria="America/Bogota",
-        cookie_segura=False,
+        modo_local=True,
     )
 
 

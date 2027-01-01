@@ -17,6 +17,7 @@ dev = [
     "httpx",
     "pytest-cov",
     "playwright",
+    "trustme>=1.2.1",
 ]
 
 [build-system]

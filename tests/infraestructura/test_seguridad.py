@@ -9,6 +9,7 @@ from agenda.infraestructura.seguridad import (
     DURACION_SESION_SEGUNDOS,
     crear_cookie_sesion,
     hash_password,
+    hash_tiene_formato_valido,
     main,
     verificar_cookie_sesion,
     verificar_password,
@@ -39,6 +40,36 @@ def test_hash_password_usa_scrypt_con_sal_aleatoria_y_verifica():
 )
 def test_verificar_password_rechaza_hashes_malformados(guardado):
     assert verificar_password("clave-segura", guardado) is False
+
+
+def test_hash_tiene_formato_valido_acepta_hash_generado_y_formato_esperado():
+    assert hash_tiene_formato_valido(hash_password("clave-segura")) is True
+    assert (
+        hash_tiene_formato_valido(
+            "scrypt$16384$8$1$" + "00" * 16 + "$" + "00" * 64
+        )
+        is True
+    )
+
+
+@pytest.mark.parametrize(
+    "guardado",
+    [
+        "",
+        "scrypt",
+        "no-es-un-hash",
+        "bcrypt$16384$8$1$" + "00" * 16 + "$" + "00" * 64,
+        "scrypt$16384$8$1$zz$zz",
+        "scrypt$1$1$1$00$00",
+        "scrypt$16384$8$1$" + "00" * 16 + "$" + "zz" * 64,
+        "scrypt$16384$8$1$" + "00" * 15 + "$" + "00" * 64,
+        "scrypt$16384$8$1$" + "00" * 16 + "$" + "00" * 63,
+        "scrypt$16384$8$1$" + "00" * 16 + "$" + "00" * 64 + "$extra",
+        "scrypt$16384$8$1$" + "00 " * 8 + "   " + "$" + "00" * 64,
+    ],
+)
+def test_hash_tiene_formato_valido_rechaza_malformados(guardado):
+    assert hash_tiene_formato_valido(guardado) is False
 
 
 def test_cookie_sesion_firmada_dura_8_horas():

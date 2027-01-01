@@ -63,6 +63,24 @@ def verificar_password(password: str, hash_guardado: str) -> bool:
     return hmac.compare_digest(derivada, derivada_esperada)
 
 
+def hash_tiene_formato_valido(hash_guardado: str) -> bool:
+    if not isinstance(hash_guardado, str):
+        return False
+    partes = hash_guardado.split("$")
+    if len(partes) != 6:
+        return False
+    algoritmo, n_txt, r_txt, p_txt, sal_hex, derivada_hex = partes
+    if algoritmo != "scrypt" or (n_txt, r_txt, p_txt) != (
+        str(_SCRYPT_N),
+        str(_SCRYPT_R),
+        str(_SCRYPT_P),
+    ):
+        return False
+    if len(sal_hex) != 32 or len(derivada_hex) != _SCRYPT_DKLEN * 2:
+        return False
+    return all(c in "0123456789abcdefABCDEF" for c in sal_hex + derivada_hex)
+
+
 def _firmar(carga: str, clave_secreta: str) -> str:
     return hmac.new(
         clave_secreta.encode("utf-8"), carga.encode("utf-8"), hashlib.sha256

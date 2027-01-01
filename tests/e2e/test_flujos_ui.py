@@ -44,7 +44,7 @@ def servidor(tmp_path) -> Iterator[tuple[str, Configuracion]]:
         admin_hash=HASH_ADMIN,
         clave_secreta="clave-e2e",
         zona_horaria="America/Bogota",
-        cookie_segura=False,
+        modo_local=True,
     )
     app = crear_app(config, RelojFijo())
     puerto = _puerto_libre()
