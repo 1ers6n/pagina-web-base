@@ -488,9 +488,11 @@ p {
   font-size: 1rem;
 }
 
-.campo input:focus-visible,
-.campo select:focus-visible {
+.campo input:focus-within,
+.campo select:focus-within {
   border-color: var(--frambuesa);
+  outline: 3px solid var(--frambuesa);
+  outline-offset: 2px;
 }
 
 .formulario-selector {
@@ -1114,6 +1116,7 @@ p {
   transform: translateX(1.25rem);
 }
 
+.interruptor-entrada:focus + .interruptor .interruptor-pista,
 .interruptor-entrada:focus-visible + .interruptor .interruptor-pista {
   outline: 3px solid var(--frambuesa);
   outline-offset: 3px;
@@ -1144,8 +1147,10 @@ p {
   font-size: 1rem;
 }
 
-.campo-hora input:focus-visible {
+.campo-hora input:focus-within {
   border-color: var(--frambuesa);
+  outline: 3px solid var(--frambuesa);
+  outline-offset: 2px;
 }
 
 .guion-hora {
@@ -1322,8 +1327,10 @@ p {
   font-size: 1rem;
 }
 
-.formulario-cita select:focus-visible {
+.formulario-cita select:focus-within {
   border-color: var(--frambuesa);
+  outline: 3px solid var(--frambuesa);
+  outline-offset: 2px;
 }
 
 .acciones-estado,
