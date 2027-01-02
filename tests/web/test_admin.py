@@ -318,6 +318,122 @@ def test_logout_solo_acepta_post(cliente):
     assert cliente.get("/admin/servicios").status_code == 200
 
 
+def test_rutas_admin_sin_sesion_no_modifican_datos_existentes(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    _guardar_cita(config, servicio)
+    servicios_antes = _servicios(config)
+    horario_antes = _horario(config)
+    citas_antes = _citas(config)
+
+    for url in (
+        "/admin",
+        "/admin/servicios",
+        "/admin/horario",
+        "/admin/citas/nueva",
+        "/admin/citas/1",
+    ):
+        respuesta = cliente.get(url, follow_redirects=False)
+        assert respuesta.status_code == 303, url
+        assert respuesta.headers["location"] == "/admin/login", url
+
+    intentos = [
+        ("/admin/servicios", {"nombre": "Otro", "duracion_min": "30", "precio": "30000"}),
+        ("/admin/servicios/1", {"nombre": "Otro", "duracion_min": "30", "precio": "30000"}),
+        ("/admin/servicios/1/desactivar", {}),
+        ("/admin/servicios/1/eliminar", {}),
+        ("/admin/horario", {"abre_1": "1", "inicio_1": "08:00", "fin_1": "10:00"}),
+        (
+            "/admin/citas/nueva",
+            {
+                "servicio_id": "1",
+                "fecha": "2027-01-04",
+                "hora": "11:00",
+                "nombre": "Ana",
+                "telefono": "3100000000",
+            },
+        ),
+        ("/admin/citas/1/reprogramar", {"fecha": "2027-01-04", "hora": "11:00"}),
+        ("/admin/citas/1/estado", {"estado": "confirmada"}),
+        ("/admin/citas/1/eliminar", {}),
+        ("/admin/logout", {}),
+    ]
+    for url, datos in intentos:
+        respuesta = cliente.post(url, data=datos, follow_redirects=False)
+        assert respuesta.status_code == 303, url
+        assert respuesta.headers["location"] == "/admin/login", url
+
+    assert _servicios(config) == servicios_antes
+    assert _horario(config) == horario_antes
+    assert _citas(config) == citas_antes
+    assert _citas(config)[0].estado is EstadoCita.PENDIENTE
+
+
+def test_admin_citas_1_y_999_responden_igual_sin_sesion(cliente, config):
+    servicio = _sembrar_servicio(config)
+    _guardar_horario(config)
+    _guardar_cita(config, servicio)
+
+    for metodo, sufijo, datos in (
+        ("GET", "", None),
+        ("POST", "/estado", {"estado": "confirmada"}),
+        ("POST", "/reprogramar", {"fecha": "2027-01-04", "hora": "11:00"}),
+        ("POST", "/eliminar", {}),
+    ):
+        kwargs = {} if datos is None else {"data": datos}
+        existente = cliente.request(
+            metodo, f"/admin/citas/1{sufijo}", follow_redirects=False, **kwargs
+        )
+        inexistente = cliente.request(
+            metodo, f"/admin/citas/999{sufijo}", follow_redirects=False, **kwargs
+        )
+        assert existente.status_code == 303
+        assert inexistente.status_code == 303
+        assert existente.headers["location"] == "/admin/login"
+        assert inexistente.headers["location"] == "/admin/login"
+        assert existente.text == inexistente.text
+
+    assert _citas(config)[0].estado is EstadoCita.PENDIENTE
+
+
+def test_cookie_ausente_caducada_alterada_y_logout_exigen_login(cliente, reloj):
+    for url in ("/admin", "/admin/servicios", "/admin/citas/1"):
+        ausente = cliente.get(url, follow_redirects=False)
+        assert ausente.status_code == 303, url
+        assert ausente.headers["location"] == "/admin/login", url
+        assert "Citas" not in ausente.text
+
+    _autenticar(cliente)
+    panel = cliente.get("/admin")
+    assert panel.status_code == 200
+    assert panel.headers["cache-control"] == "no-store"
+    assert panel.headers["x-robots-tag"] == "noindex, nofollow"
+
+    reloj.avanzar(timedelta(seconds=DURACION_SESION_SEGUNDOS))
+    caducada = cliente.get("/admin", follow_redirects=False)
+    assert caducada.status_code == 303
+    assert caducada.headers["location"] == "/admin/login"
+
+    _autenticar(cliente)
+    cliente.cookies.clear()
+    alterada = cliente.get(
+        "/admin",
+        headers={"cookie": "sesion=valor-alterado"},
+        follow_redirects=False,
+    )
+    assert alterada.status_code == 303
+    assert alterada.headers["location"] == "/admin/login"
+
+    _autenticar(cliente)
+    assert cliente.get("/admin").status_code == 200
+    salida = cliente.post("/admin/logout", follow_redirects=False)
+    assert salida.status_code == 303
+    for url in ("/admin", "/admin/servicios", "/admin/citas/1"):
+        respuesta = cliente.get(url, follow_redirects=False)
+        assert respuesta.status_code == 303, url
+        assert respuesta.headers["location"] == "/admin/login", url
+
+
 # --- T8: servicios ---
 
 

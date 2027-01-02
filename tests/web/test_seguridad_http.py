@@ -1,15 +1,31 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, time as hora, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
+from agenda.dominio.modelos import (
+    Cita,
+    EstadoCita,
+    HorarioSemanal,
+    Servicio,
+    TramoApertura,
+)
 from agenda.infraestructura.configuracion import Configuracion
 from agenda.infraestructura.limites import LimitadorPeticiones
+from agenda.infraestructura.repositorio_sqlite import (
+    RepositorioCitasSQLite,
+    RepositorioHorarioSQLite,
+    RepositorioServiciosSQLite,
+    abrir_conexion,
+    inicializar_esquema,
+)
 from agenda.infraestructura.seguridad import hash_password
+from agenda.servicios.gestor_horario import GestorHorario
 from agenda.web.app import crear_app
+from tests.conftest import AHORA, ZONA
 
 HASH_ADMIN = hash_password("clave-segura")
 CSP_ESPERADA = (
@@ -420,3 +436,184 @@ def _login(
         data={"usuario": usuario, "contrasena": contrasena},
         follow_redirects=False,
     )
+
+
+LUNES_10 = datetime(2027, 1, 4, 10, 0, tzinfo=ZONA)
+LUNES_1045 = datetime(2027, 1, 4, 10, 45, tzinfo=ZONA)
+HORARIO_PRUEBA = HorarioSemanal(
+    dias=(TramoApertura(hora(9, 0), hora(18, 0)),) * 5 + (None, None)
+)
+
+
+def _sembrar_agenda(
+    config: Configuracion,
+    *,
+    citas: tuple[tuple[str, datetime], ...] = (),
+) -> list[Cita]:
+    conexion = abrir_conexion(config.ruta_db)
+    try:
+        inicializar_esquema(conexion)
+        servicio = RepositorioServiciosSQLite(conexion).crear(
+            Servicio(nombre="Manicure", duracion_min=45, precio_centavos=4500000)
+        )
+        GestorHorario(RepositorioHorarioSQLite(conexion)).guardar(
+            HORARIO_PRUEBA.dias
+        )
+        repo = RepositorioCitasSQLite(conexion, ZONA)
+        return [
+            repo.crear(
+                Cita(
+                    servicio_id=servicio.id,
+                    servicio_nombre=servicio.nombre,
+                    duracion_min=servicio.duracion_min,
+                    precio_centavos=servicio.precio_centavos,
+                    cliente_nombre="Laura",
+                    cliente_telefono="3001234567",
+                    inicio=inicio,
+                    estado=EstadoCita.PENDIENTE,
+                    token=token,
+                    creada_en=AHORA,
+                    id=None,
+                )
+            )
+            for token, inicio in citas
+        ]
+    finally:
+        conexion.close()
+
+
+def test_ninguna_respuesta_expone_secretos_ni_configuracion(
+    tmp_path, config_local, reloj
+):
+    config = replace(
+        config_local,
+        ruta_db=tmp_path / "base-secreta-xyz.db",
+        admin_usuario="duena-secreta",
+        ruta_certificado=tmp_path / "certificado-secreto.pem",
+        ruta_clave_tls=tmp_path / "llave-secreta.pem",
+    )
+    cita = _sembrar_agenda(config, citas=(("TOKEN-SECRETO-123", LUNES_10),))[0]
+    app = crear_app(config, reloj)
+
+    @app.get("/romper")
+    def romper():
+        raise RuntimeError(
+            f"fallo {config.clave_secreta} {config.admin_hash} "
+            f"{config.admin_usuario}"
+        )
+
+    secretos = (
+        config.admin_hash,
+        config.clave_secreta,
+        "clave-segura",
+        config.admin_usuario,
+        str(config.ruta_db),
+        str(config.ruta_certificado),
+        str(config.ruta_clave_tls),
+        "scrypt$",
+        "AGENDA_",
+    )
+    with TestClient(
+        app, base_url="http://testserver", raise_server_exceptions=False
+    ) as cliente:
+        respuestas = [
+            ("catálogo", cliente.get("/"), 200),
+            ("reserva", cliente.get("/reservar"), 200),
+            (
+                "reserva con huecos",
+                cliente.get("/reservar?servicio_id=1&fecha=2027-01-04"),
+                200,
+            ),
+            ("enlace", cliente.get(f"/cita/{cita.token}"), 200),
+            ("login", cliente.get("/admin/login"), 200),
+            (
+                "inicio de sesión",
+                _login(cliente, usuario="duena-secreta"),
+                303,
+            ),
+            ("admin", cliente.get("/admin"), 200),
+            ("servicios admin", cliente.get("/admin/servicios"), 200),
+            ("horario admin", cliente.get("/admin/horario"), 200),
+            ("cita admin", cliente.get(f"/admin/citas/{cita.id}"), 200),
+            ("cita nueva admin", cliente.get("/admin/citas/nueva"), 200),
+            ("404", cliente.get("/no-existe"), 404),
+            ("404 cita", cliente.get("/cita/no-existe"), 404),
+            ("500", cliente.get("/romper"), 500),
+            ("estático", cliente.get("/estaticos/estilos.css"), 200),
+        ]
+
+    for nombre, respuesta, esperado in respuestas:
+        assert respuesta.status_code == esperado, nombre
+        contenido = respuesta.text + "\n" + "\n".join(respuesta.headers.values())
+        for secreto in secretos:
+            assert secreto not in contenido, (nombre, secreto)
+        assert "sourcemappingurl" not in respuesta.text.lower(), nombre
+
+
+def test_token_de_cita_no_aparece_en_catalogo_reserva_ni_listado_admin(
+    config_local, reloj
+):
+    citas = _sembrar_agenda(
+        config_local,
+        citas=(
+            ("TOKEN-PRIVADO-LAURA", LUNES_10),
+            ("TOKEN-PRIVADO-ANA", LUNES_1045),
+        ),
+    )
+    laura, ana = citas
+    app = crear_app(config_local, reloj)
+
+    with TestClient(app, base_url="http://testserver") as cliente:
+        for ruta in (
+            "/",
+            "/reservar",
+            "/reservar?servicio_id=1&fecha=2027-01-04",
+        ):
+            respuesta = cliente.get(ruta)
+            assert respuesta.status_code == 200, ruta
+            assert laura.token not in respuesta.text, ruta
+            assert ana.token not in respuesta.text, ruta
+
+        ajena = cliente.get(f"/cita/{ana.token}")
+        assert ajena.status_code == 200
+        assert laura.token not in ajena.text
+        assert f'action="/cita/{ana.token}/cancelar"' in ajena.text
+
+        propia = cliente.get(f"/cita/{laura.token}")
+        assert f'action="/cita/{laura.token}/cancelar"' in propia.text
+        assert ana.token not in propia.text
+
+        assert _login(cliente).status_code == 303
+        listado = cliente.get("/admin")
+        assert listado.status_code == 200
+        assert laura.token not in listado.text
+        assert ana.token not in listado.text
+
+        detalle = cliente.get(f"/admin/citas/{laura.id}")
+        assert detalle.status_code == 200
+        assert f'href="/cita/{laura.token}"' in detalle.text
+        assert ana.token not in detalle.text
+
+
+def test_paginas_publicas_y_estaticos_no_referencian_rutas_admin(
+    config_local, reloj
+):
+    cita = _sembrar_agenda(
+        config_local, citas=(("TOKEN-PUBLICO-123", LUNES_10),)
+    )[0]
+    app = crear_app(config_local, reloj)
+
+    with TestClient(app, base_url="http://testserver") as cliente:
+        for ruta in (
+            "/",
+            "/reservar",
+            "/reservar?servicio_id=1&fecha=2027-01-04",
+            f"/cita/{cita.token}",
+            "/no-existe",
+        ):
+            respuesta = cliente.get(ruta)
+            assert "/admin" not in respuesta.text.lower(), ruta
+
+        css = cliente.get("/estaticos/estilos.css")
+        assert css.status_code == 200
+        assert "/admin" not in css.text.lower()
