@@ -1,27 +1,29 @@
-/* Salón de uñas — plan de diseño
-   Paleta: porcelana #f7f2f8, tinta ciruela #2a1633, frambuesa #b8175b, menta #b9e4d4,
-   lavanda #e6d9f5, coral #ffb4a2, mostaza #f2d38f.
-   Tipografía: Palatino Linotype / Book Antiqua para títulos; Candara / Optima para texto.
-   Layout: hero ciruela con abanico de uñas en CSS, muestrario de fichas de esmalte,
-   reserva en dos columnas y comprobante tipo ticket; mobile-first desde 375 px.
-   Principio: una sola pieza protagonista (el abanico de esmalte), el resto calla. */
+/* Salón de uñas — plan de diseño "Laca y porcelana"
+   Paleta: papel rosado #f5edf0, tinta ciruela #24101f, laca frambuesa #c0124b,
+   menta #aee3cd, lavanda #dcc8ee, coral #ffb09d, mostaza #f4d283, uva #7c4a9e.
+   Tipografía: Bodoni MT para titulares y precios; Gill Sans MT / Corbel para texto.
+   Layout editorial: tira de esmaltes en la parte superior, portada asimétrica con
+   abanico de uñas, carta de servicios con filas planas, formularios y comprobante
+   tipo ticket; administración como mesa de trabajo con la misma marca.
+   Mobile-first desde 375 px; una sola pieza protagonista por pantalla. */
 
 :root {
-  --tinta: #2a1633;
-  --tinta-suave: #5a4664;
-  --porcelana: #f7f2f8;
-  --blanco: #fffbfe;
-  --frambuesa: #b8175b;
-  --frambuesa-oscura: #8f1147;
-  --menta: #b9e4d4;
-  --lavanda: #e6d9f5;
-  --coral: #ffb4a2;
-  --mostaza: #f2d38f;
-  --borde: #d9cbdc;
+  --tinta: #24101f;
+  --tinta-suave: #5c4558;
+  --papel: #f5edf0;
+  --blanco: #fffdfb;
+  --laca: #c0124b;
+  --laca-oscura: #8b0b35;
+  --menta: #aee3cd;
+  --lavanda: #dcc8ee;
+  --coral: #ffb09d;
+  --mostaza: #f4d283;
+  --uva: #7c4a9e;
+  --borde: #d8c4cf;
   --error-fondo: #fbe4ed;
   --error-texto: #741036;
-  --display: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-  --cuerpo: Candara, Optima, "Segoe UI", sans-serif;
+  --display: "Bodoni MT", "Bodoni 72", Didot, Georgia, serif;
+  --cuerpo: "Gill Sans MT", "Gill Sans", Corbel, "Segoe UI", sans-serif;
 }
 
 *,
@@ -37,7 +39,18 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--porcelana);
+  background-color: var(--papel);
+  background-image: linear-gradient(
+    90deg,
+    var(--laca) 0 20%,
+    var(--coral) 20% 40%,
+    var(--mostaza) 40% 60%,
+    var(--menta) 60% 80%,
+    var(--lavanda) 80% 100%
+  );
+  background-repeat: no-repeat;
+  background-position: top;
+  background-size: 100% 0.5rem;
   color: var(--tinta);
   font-family: var(--cuerpo);
   font-size: 1.0625rem;
@@ -46,21 +59,21 @@ body {
 }
 
 a {
-  color: var(--frambuesa-oscura);
+  color: var(--laca-oscura);
   text-underline-offset: 0.2em;
 }
 
 a:hover {
-  color: var(--frambuesa);
+  color: var(--laca);
 }
 
 :focus-visible {
-  outline: 3px solid var(--frambuesa);
+  outline: 3px solid var(--laca);
   outline-offset: 3px;
 }
 
-.portada :focus-visible,
-.cabecera :focus-visible {
+.cabecera-admin :focus-visible,
+.acceso-arte :focus-visible {
   outline-color: var(--menta);
 }
 
@@ -70,24 +83,36 @@ h3 {
   margin: 0;
   font-family: var(--display);
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.015em;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
 }
 
 h1 {
-  font-size: clamp(2.2rem, 8vw, 3.9rem);
+  font-size: clamp(2.3rem, 7.5vw, 4.2rem);
 }
 
 h2 {
-  font-size: clamp(1.6rem, 4.5vw, 2.2rem);
+  font-size: clamp(1.65rem, 4.5vw, 2.25rem);
 }
 
 h3 {
-  font-size: 1.3rem;
+  font-size: 1.35rem;
 }
 
 p {
   margin: 0;
+}
+
+.visualmente-oculta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 /* --- Saltar al contenido --- */
@@ -98,7 +123,7 @@ p {
   left: 1rem;
   z-index: 20;
   padding: 0.75rem 1rem;
-  border-radius: 0.6rem;
+  border-radius: 0.35rem;
   background: var(--tinta);
   color: var(--blanco);
   font-weight: 700;
@@ -125,8 +150,9 @@ p {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
-  padding-top: 1.25rem;
+  padding-top: 1.75rem;
   padding-bottom: 1rem;
+  border-bottom: 2px solid var(--tinta);
 }
 
 .marca {
@@ -135,7 +161,7 @@ p {
   gap: 0.6rem;
   color: var(--tinta);
   font-family: var(--display);
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -146,11 +172,15 @@ p {
 
 .marca-punto {
   display: inline-block;
-  width: 1.05rem;
-  height: 1.4rem;
-  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
-  background: var(--frambuesa);
-  transform: rotate(-16deg);
+  width: 1.15rem;
+  height: 1.55rem;
+  border: 2px solid var(--tinta);
+  border-radius: 50% 50% 42% 42% / 64% 64% 36% 36%;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 55%) 0 18%, transparent 18% 36%, rgb(255 255 255 / 20%) 36% 44%, transparent 44%),
+    var(--laca);
+  transform: rotate(-14deg);
+  box-shadow: 1px 2px 0 var(--tinta);
 }
 
 .cabecera nav {
@@ -158,7 +188,7 @@ p {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  font-size: 0.98rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
@@ -168,18 +198,22 @@ p {
 }
 
 .cabecera nav a:hover {
+  color: var(--laca-oscura);
   text-decoration: underline;
 }
 
 .cabecera nav .enlace-reservar {
-  padding: 0.5rem 0.95rem;
-  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  border: 2px solid var(--tinta);
+  border-radius: 0.35rem;
   background: var(--tinta);
   color: var(--blanco);
+  box-shadow: 0.18rem 0.18rem 0 var(--laca);
 }
 
 .cabecera nav .enlace-reservar:hover {
-  background: var(--frambuesa-oscura);
+  background: var(--laca);
+  color: var(--blanco);
   text-decoration: none;
 }
 
@@ -195,7 +229,7 @@ p {
   width: 100%;
   max-width: 76rem;
   margin: 0 auto;
-  padding: 1.25rem 1.25rem 2.5rem;
+  padding: 1.5rem 1.25rem 2.75rem;
 }
 
 /* --- Botones, avisos y enlaces --- */
@@ -205,9 +239,10 @@ p {
   align-items: center;
   justify-content: center;
   min-height: 2.85rem;
-  padding: 0.6rem 1.2rem;
-  border: 2px solid transparent;
-  border-radius: 999px;
+  padding: 0.6rem 1.15rem;
+  border: 2px solid var(--tinta);
+  border-radius: 0.4rem;
+  box-shadow: 0.2rem 0.2rem 0 var(--tinta);
   font-family: var(--cuerpo);
   font-size: 1rem;
   font-weight: 700;
@@ -215,31 +250,41 @@ p {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.boton:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 0.27rem 0.27rem 0 var(--tinta);
+}
+
+.boton:active {
+  transform: translate(1px, 1px);
+  box-shadow: 0.1rem 0.1rem 0 var(--tinta);
 }
 
 .boton-principal {
-  background: var(--frambuesa);
+  background: var(--laca);
   color: var(--blanco);
 }
 
 .boton-principal:hover {
-  background: var(--frambuesa-oscura);
+  background: var(--laca-oscura);
   color: var(--blanco);
 }
 
 .boton-secundario {
+  background: var(--blanco);
+  color: var(--tinta);
+}
+
+.boton-secundario:hover {
   background: var(--tinta);
   color: var(--blanco);
 }
 
-.boton-secundario:hover {
-  background: var(--frambuesa-oscura);
-  color: var(--blanco);
-}
-
 .boton-peligro {
-  background: var(--frambuesa-oscura);
+  background: var(--laca-oscura);
   color: var(--blanco);
 }
 
@@ -248,24 +293,37 @@ p {
   color: var(--blanco);
 }
 
+.boton-pequeno {
+  min-height: 2.3rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.88rem;
+  box-shadow: 0.14rem 0.14rem 0 var(--tinta);
+}
+
 .enlace-texto {
   font-weight: 700;
+}
+
+p:has(> .enlace-texto) {
+  margin-bottom: 0.85rem;
 }
 
 .aviso {
   margin: 1rem 0;
   padding: 0.95rem 1.1rem;
-  border-left: 0.35rem solid var(--tinta);
-  border-radius: 0.35rem 0.9rem 0.9rem 0.35rem;
-  background: var(--lavanda);
+  border: 1px solid var(--borde);
+  border-left: 0.4rem solid var(--tinta);
+  border-radius: 0.35rem;
+  background: var(--blanco);
   color: var(--tinta);
 }
 
 .alerta-error {
   margin: 1rem 0;
   padding: 0.95rem 1.1rem;
-  border-left: 0.35rem solid var(--frambuesa);
-  border-radius: 0.35rem 0.9rem 0.9rem 0.35rem;
+  border: 1px solid var(--laca);
+  border-left: 0.4rem solid var(--laca);
+  border-radius: 0.35rem;
   background: var(--error-fondo);
   color: var(--error-texto);
   font-weight: 700;
@@ -275,87 +333,116 @@ p {
 
 .portada {
   display: grid;
-  gap: 1.25rem;
-  padding: clamp(1.5rem, 6vw, 3.25rem);
-  border-radius: 2.2rem 2.2rem 2.2rem 0.5rem;
-  background: var(--tinta);
-  color: var(--blanco);
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem) 0 clamp(1.75rem, 5vw, 3.25rem);
+  border-bottom: 2px solid var(--tinta);
+  background: transparent;
+  color: var(--tinta);
 }
 
 .portada-texto {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 1.05rem;
 }
 
 .portada h1 {
-  max-width: 15ch;
+  max-width: 11ch;
+  font-size: clamp(2.85rem, 13vw, 5.9rem);
+  line-height: 0.87;
+  letter-spacing: -0.035em;
 }
 
 .portada .entradilla {
-  max-width: 48ch;
-  color: var(--lavanda);
+  max-width: 46ch;
+  color: var(--tinta-suave);
   font-size: 1.08rem;
 }
 
 .portada .boton-principal {
   margin-top: 0.25rem;
-  background: var(--menta);
-  color: var(--tinta);
+  background: var(--tinta);
+  color: var(--blanco);
+  box-shadow: 0.22rem 0.22rem 0 var(--laca);
 }
 
 .portada .boton-principal:hover {
-  background: var(--blanco);
-  color: var(--tinta);
+  background: var(--laca);
+  color: var(--blanco);
+  box-shadow: 0.27rem 0.27rem 0 var(--tinta);
 }
 
 .portada-arte {
   position: relative;
-  min-height: 12.5rem;
+  min-height: 14.5rem;
+  overflow: hidden;
+  border: 2px solid var(--tinta);
+  border-radius: 9rem 9rem 0.7rem 0.7rem;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 2.35rem,
+      rgb(36 16 31 / 5%) 2.35rem 2.4rem
+    ),
+    radial-gradient(circle at 28% 18%, rgb(255 255 255 / 78%) 0 8%, transparent 44%),
+    var(--lavanda);
+  box-shadow: 0.45rem 0.45rem 0 var(--tinta);
 }
 
 .una {
   position: absolute;
-  bottom: 0;
+  bottom: 1rem;
   left: 50%;
-  width: 4.6rem;
-  height: 8.4rem;
-  border: 3px solid var(--blanco);
-  border-radius: 2.4rem 2.4rem 1.5rem 1.5rem / 3.4rem 3.4rem 1.8rem 1.8rem;
-  box-shadow: inset 0 -0.65rem 0 rgb(42 22 51 / 14%);
+  width: 3.25rem;
+  height: 7.1rem;
+  border: 2px solid var(--tinta);
+  border-radius: 1.9rem 1.9rem 0.95rem 0.95rem / 2.7rem 2.7rem 1.1rem 1.1rem;
+  box-shadow: inset -0.32rem -0.15rem 0 rgb(36 16 31 / 14%), inset 0.3rem 0.2rem 0 rgb(255 255 255 / 24%);
+  transform-origin: 50% 100%;
 }
 
 .una::after {
   content: "";
   position: absolute;
-  top: 1rem;
-  left: 1.05rem;
-  width: 0.55rem;
-  height: 2.4rem;
+  top: 0.85rem;
+  left: 28%;
+  width: 0.5rem;
+  height: 2.2rem;
   border-radius: 999px;
-  background: rgb(255 251 254 / 45%);
+  background: rgb(255 255 255 / 48%);
+  transform: rotate(-4deg);
 }
 
 .una-1 {
-  background: var(--frambuesa);
-  transform: translateX(-118%) rotate(-17deg);
+  background: var(--laca);
+  transform: translateX(-172%) rotate(-34deg);
 }
 
 .una-2 {
+  background: var(--coral);
+  transform: translateX(-112%) rotate(-17deg);
+}
+
+.una-3 {
   z-index: 1;
-  bottom: 0.6rem;
+  bottom: 1.35rem;
   background: var(--menta);
   transform: translateX(-50%);
 }
 
-.una-3 {
-  background: var(--coral);
-  transform: translateX(18%) rotate(17deg);
+.una-4 {
+  background: var(--mostaza);
+  transform: translateX(12%) rotate(17deg);
+}
+
+.una-5 {
+  background: var(--uva);
+  transform: translateX(72%) rotate(34deg);
 }
 
 .seccion-servicios {
-  margin-top: clamp(2rem, 6vw, 3.5rem);
+  margin-top: clamp(2rem, 5vw, 3.25rem);
 }
 
 .seccion-cabecera {
@@ -364,17 +451,19 @@ p {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.35rem 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.25rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 2px solid var(--tinta);
 }
 
 .seccion-cabecera p {
   color: var(--tinta-suave);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .muestrario {
   display: grid;
-  gap: 0.85rem;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -382,17 +471,17 @@ p {
 
 .tono-0 {
   --tono: var(--lavanda);
-  --tono-fuerte: var(--frambuesa);
+  --tono-fuerte: var(--laca);
 }
 
 .tono-1 {
   --tono: var(--menta);
-  --tono-fuerte: #1f5e55;
+  --tono-fuerte: #1f6b5d;
 }
 
 .tono-2 {
   --tono: var(--coral);
-  --tono-fuerte: var(--frambuesa-oscura);
+  --tono-fuerte: var(--laca-oscura);
 }
 
 .tono-3 {
@@ -402,31 +491,47 @@ p {
 
 .ficha-servicio {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: 2.6rem minmax(0, 1fr);
   align-items: center;
-  gap: 0.75rem 1rem;
-  padding: 1.05rem 1.1rem;
-  border-radius: 1.6rem 1.6rem 1.6rem 0.4rem;
-  background: var(--tono);
+  gap: 0.4rem 0.9rem;
+  padding: 1.15rem 0.4rem;
+  border-bottom: 1px solid var(--borde);
+  border-radius: 0;
+  background: transparent;
+  transition: background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ficha-servicio:hover,
+.ficha-servicio:focus-within {
+  background: color-mix(in srgb, var(--tono) 55%, var(--blanco));
+  box-shadow: inset 0.35rem 0 0 var(--tono-fuerte);
 }
 
 .esmalte {
-  grid-row: span 2;
-  width: 2.5rem;
-  height: 3.6rem;
-  border-radius: 1.25rem 1.25rem 0.85rem 0.85rem / 1.8rem 1.8rem 1rem 1rem;
-  background: var(--tono-fuerte);
+  grid-row: 1 / span 3;
+  width: 2.05rem;
+  height: 3.05rem;
+  border: 2px solid var(--tinta);
+  border-radius: 1.1rem 1.1rem 0.7rem 0.7rem / 1.5rem 1.5rem 0.85rem 0.85rem;
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 55%) 0 14%, transparent 14% 32%, rgb(255 255 255 / 20%) 32% 40%, transparent 40%),
+    var(--tono-fuerte);
 }
 
 .servicio-datos {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.ficha-servicio h3 {
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
 }
 
 .duracion {
   color: var(--tinta-suave);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
 }
 
 .precio {
@@ -434,12 +539,14 @@ p {
   font-family: var(--display);
   font-size: 1.35rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 
 .ficha-servicio .boton {
-  grid-column: 1 / -1;
+  grid-column: 2;
   justify-self: start;
+  margin-top: 0.35rem;
 }
 
 /* --- Formularios y reserva --- */
@@ -448,18 +555,18 @@ p {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.5rem;
+  gap: 0.45rem;
   margin-bottom: 1.25rem;
 }
 
 .cabecera-pagina > p:not(.estado):not(.etiqueta-sutil) {
-  max-width: 52ch;
+  max-width: 56ch;
   color: var(--tinta-suave);
 }
 
 .etiqueta-sutil {
-  color: var(--tinta-suave);
-  font-size: 0.9rem;
+  color: var(--laca-oscura);
+  font-size: 0.92rem;
   font-weight: 700;
 }
 
@@ -475,13 +582,14 @@ p {
 }
 
 .campo input,
-.campo select {
+.campo select,
+.campo-hora input {
   width: 100%;
   max-width: 100%;
-  min-height: 2.9rem;
+  min-height: 2.95rem;
   padding: 0.55rem 0.8rem;
-  border: 2px solid var(--borde);
-  border-radius: 0.8rem;
+  border: 2px solid var(--tinta);
+  border-radius: 0.35rem;
   background: var(--blanco);
   color: var(--tinta);
   font-family: var(--cuerpo);
@@ -489,27 +597,32 @@ p {
 }
 
 .campo input:focus-within,
-.campo select:focus-within {
-  border-color: var(--frambuesa);
-  outline: 3px solid var(--frambuesa);
+.campo select:focus-within,
+.campo-hora input:focus-within {
+  border-color: var(--laca);
+  outline: 3px solid var(--laca);
   outline-offset: 2px;
 }
 
 .formulario-selector {
   display: grid;
   gap: 1rem;
-  padding: 1.2rem;
-  border-radius: 1.6rem 1.6rem 1.6rem 0.4rem;
+  padding: 1.25rem;
+  border: 2px solid var(--tinta);
+  border-radius: 0.55rem;
   background: var(--blanco);
+  box-shadow: 0.3rem 0.3rem 0 var(--menta);
 }
 
 .resumen-reserva {
   display: grid;
-  gap: 1.25rem;
-  margin-top: 1.5rem;
-  padding: clamp(1.25rem, 4vw, 2rem);
-  border-radius: 1.9rem 1.9rem 1.9rem 0.45rem;
+  gap: 1.4rem;
+  margin-top: 1.75rem;
+  padding: clamp(1.15rem, 4vw, 1.9rem);
+  border: 2px solid var(--tinta);
+  border-radius: 0.55rem;
   background: var(--blanco);
+  box-shadow: 0.35rem 0.35rem 0 var(--lavanda);
 }
 
 .resumen-servicio {
@@ -517,23 +630,33 @@ p {
   flex-direction: column;
   gap: 0.4rem;
   padding: 1.25rem;
-  border-radius: 1.3rem 1.3rem 1.3rem 0.35rem;
-  background: var(--menta);
+  border-radius: 0.4rem;
+  background: var(--tinta);
+  color: var(--blanco);
 }
 
-.fecha-grande {
+.resumen-servicio .etiqueta-sutil {
+  color: var(--menta);
+}
+
+.resumen-servicio p {
+  color: var(--lavanda);
+}
+
+.resumen-servicio .fecha-grande {
+  color: var(--blanco);
   font-weight: 700;
 }
 
 .huecos-panel h2 {
-  font-size: clamp(1.35rem, 4vw, 1.7rem);
   margin-bottom: 0.75rem;
+  font-size: clamp(1.35rem, 4vw, 1.7rem);
 }
 
 .rejilla-huecos {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: 0.55rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -543,18 +666,23 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.9rem;
-  padding: 0.3rem 0.5rem;
+  min-height: 3rem;
+  padding: 0.3rem 0.45rem;
   border: 2px solid var(--tinta);
-  border-radius: 999px;
+  border-radius: 0.4rem;
+  background: var(--blanco);
   color: var(--tinta);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
   text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease, box-shadow 0.12s ease;
 }
 
 .hueco:hover {
   background: var(--tinta);
   color: var(--blanco);
+  transform: translate(-1px, -1px);
+  box-shadow: 0.15rem 0.15rem 0 var(--laca);
 }
 
 .formulario-confirmar {
@@ -568,9 +696,10 @@ p {
   display: inline-flex;
   align-items: center;
   width: fit-content;
-  padding: 0.3rem 0.9rem;
-  border-radius: 999px;
-  font-size: 0.95rem;
+  padding: 0.22rem 0.8rem;
+  border: 2px solid currentColor;
+  border-radius: 0.3rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -599,8 +728,10 @@ p {
   gap: 1.5rem;
   max-width: 50rem;
   padding: clamp(1.25rem, 4vw, 2.5rem);
-  border-radius: 2rem 2rem 2rem 0.45rem;
+  border: 2px solid var(--tinta);
+  border-radius: 0.55rem;
   background: var(--blanco);
+  box-shadow: 0.4rem 0.4rem 0 var(--laca);
 }
 
 .datos-cita {
@@ -612,12 +743,12 @@ p {
 
 .datos-cita dt {
   color: var(--tinta-suave);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
 }
 
 .datos-cita dd {
-  margin: 0.15rem 0 0;
+  margin: 0.12rem 0 0;
   font-size: 1.12rem;
   font-weight: 700;
 }
@@ -628,30 +759,32 @@ p {
   align-items: flex-start;
   gap: 0.85rem;
   padding-top: 1.25rem;
-  border-top: 2px dashed var(--borde);
+  border-top: 2px dashed var(--tinta);
 }
 
 .acciones-cita form {
   margin: 0;
 }
 
-/* --- Error 404 --- */
+/* --- Error 404 y límite --- */
 
 .pagina-error {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 1rem;
-  max-width: 40rem;
+  max-width: 42rem;
   padding: clamp(1.5rem, 6vw, 3rem) 0;
 }
 
 .codigo-error {
-  color: var(--frambuesa);
+  color: var(--laca);
   font-family: var(--display);
-  font-size: clamp(4rem, 18vw, 8rem);
+  font-size: clamp(4.5rem, 20vw, 9rem);
   font-weight: 700;
-  line-height: 0.9;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  text-shadow: 0.25rem 0.25rem 0 var(--lavanda);
 }
 
 .pagina-error p:not(.codigo-error) {
@@ -672,35 +805,46 @@ p {
   }
 
   .portada {
-    grid-template-columns: minmax(0, 1.2fr) minmax(15rem, 0.8fr);
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
     align-items: center;
+    gap: 2.5rem;
   }
 
   .portada-arte {
-    min-height: 16rem;
+    min-height: 18rem;
   }
 
   .una {
-    width: 5.4rem;
-    height: 9.6rem;
+    width: 4.05rem;
+    height: 9.1rem;
+    bottom: 1.2rem;
+  }
+
+  .una-3 {
+    bottom: 1.6rem;
   }
 
   .ficha-servicio {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto auto;
+    gap: 0.6rem 1.25rem;
+    padding: 1.25rem 0.5rem;
   }
 
   .esmalte {
     grid-row: auto;
+    width: 2.2rem;
+    height: 3.3rem;
   }
 
   .precio {
     grid-column: auto;
-    margin: 0 0.75rem;
-    white-space: nowrap;
+    margin: 0 0.5rem;
+    font-size: 1.55rem;
   }
 
   .ficha-servicio .boton {
     grid-column: auto;
+    margin-top: 0;
   }
 
   .formulario-selector {
@@ -728,33 +872,23 @@ p {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .boton {
+  .boton,
+  .hueco,
+  .ficha-servicio {
     transition: none;
   }
 }
 
-/* --- Administración: plan de diseño
-   Misma marca que el catálogo (porcelana, ciruela, frambuesa, menta), pero en modo
-   mesa de trabajo: barra ciruela con pestañas, alta de servicios en una sola línea
-   y estantería de esmaltes; el horario es una rejilla semanal con interruptores.
-   Mobile-first desde 375 px; una sola pieza con carácter por pantalla. --- */
-
-.visualmente-oculta {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-}
+/* --- Administración: mesa de trabajo --- */
 
 .cabecera-admin {
-  padding-top: 1rem;
+  max-width: none;
+  padding-left: max(1.25rem, calc((100% - 73.5rem) / 2));
+  padding-right: max(1.25rem, calc((100% - 73.5rem) / 2));
+  padding-top: 1.65rem;
   padding-bottom: 1rem;
-  border-radius: 0 0 1.4rem 1.4rem;
+  border-bottom: 0.35rem solid var(--laca);
+  border-radius: 0;
   background: var(--tinta);
   color: var(--blanco);
 }
@@ -770,29 +904,32 @@ p {
 }
 
 .cabecera-admin .marca-punto {
-  background: var(--menta);
+  border-color: var(--blanco);
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 55%) 0 18%, transparent 18% 36%, rgb(255 255 255 / 20%) 36% 44%, transparent 44%),
+    var(--menta);
+  box-shadow: 1px 2px 0 var(--laca);
 }
 
 .marca-admin-etiqueta {
-  padding: 0.15rem 0.6rem;
-  border: 1px solid rgb(255 251 254 / 45%);
-  border-radius: 999px;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid rgb(255 251 254 / 55%);
+  border-radius: 0.3rem;
   font-family: var(--cuerpo);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0;
 }
 
 .nav-admin {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.5rem;
+  gap: 0.35rem 0.45rem;
 }
 
 .cabecera-admin nav a {
   padding: 0.45rem 0.8rem;
-  border-radius: 999px;
+  border-radius: 0.35rem;
   color: var(--lavanda);
   text-decoration: none;
 }
@@ -815,20 +952,20 @@ p {
 .enlace-salir {
   min-height: 2.5rem;
   padding: 0.45rem 0.8rem;
-  border: 1px solid rgb(255 251 254 / 45%);
-  border-radius: 999px;
+  border: 1px solid rgb(255 251 254 / 55%);
+  border-radius: 0.35rem;
   background: transparent;
   color: var(--blanco);
   font-family: var(--cuerpo);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
 }
 
 .enlace-salir:hover {
-  border-color: var(--frambuesa);
-  background: var(--frambuesa);
+  border-color: var(--laca);
+  background: var(--laca);
 }
 
 /* --- Acceso de la administradora --- */
@@ -836,8 +973,10 @@ p {
 .acceso {
   display: grid;
   overflow: hidden;
-  border-radius: 2.2rem 2.2rem 2.2rem 0.5rem;
+  border: 2px solid var(--tinta);
+  border-radius: 0.55rem;
   background: var(--blanco);
+  box-shadow: 0.4rem 0.4rem 0 var(--menta);
 }
 
 .acceso-arte {
@@ -851,15 +990,26 @@ p {
 }
 
 .acceso-frase {
-  max-width: 18ch;
+  max-width: 16ch;
   font-family: var(--display);
-  font-size: clamp(1.7rem, 6vw, 2.4rem);
+  font-size: clamp(2rem, 7vw, 3.1rem);
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 0.94;
+  letter-spacing: -0.02em;
 }
 
 .acceso-arte .portada-arte {
-  min-height: 10rem;
+  min-height: 11rem;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 2.35rem,
+      rgb(36 16 31 / 5%) 2.35rem 2.4rem
+    ),
+    radial-gradient(circle at 28% 18%, rgb(255 255 255 / 78%) 0 8%, transparent 44%),
+    var(--lavanda);
+  border-color: var(--blanco);
+  box-shadow: 0.3rem 0.3rem 0 var(--menta);
 }
 
 .acceso-formulario {
@@ -887,9 +1037,11 @@ p {
 
 .panel-admin {
   padding: clamp(1.2rem, 4vw, 1.8rem);
-  border-top: 0.4rem solid var(--frambuesa);
-  border-radius: 1.8rem 1.8rem 1.8rem 0.45rem;
+  border: 2px solid var(--tinta);
+  border-top: 0.45rem solid var(--laca);
+  border-radius: 0.5rem;
   background: var(--blanco);
+  box-shadow: 0.3rem 0.3rem 0 var(--lavanda);
 }
 
 .panel-admin h2 {
@@ -924,7 +1076,7 @@ p {
 
 .lista-servicios {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.75rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -933,9 +1085,10 @@ p {
 .servicio-admin {
   display: grid;
   gap: 0.75rem;
-  padding: 1rem 1.05rem 0.9rem 1.2rem;
+  padding: 1rem 1.05rem 0.9rem 1.15rem;
+  border: 1px solid var(--borde);
   border-left: 0.5rem solid var(--tono-fuerte);
-  border-radius: 0 1.1rem 1.1rem 0;
+  border-radius: 0.4rem;
   background: var(--blanco);
 }
 
@@ -955,10 +1108,10 @@ p {
   grid-row: auto;
   width: 2.1rem;
   height: 3rem;
-  background: var(--tono-fuerte);
 }
 
 .servicio-inactivo .esmalte-admin {
+  border-color: var(--tinta-suave);
   background: var(--borde);
 }
 
@@ -970,7 +1123,7 @@ p {
 }
 
 .servicio-admin-datos h3 {
-  font-size: 1.25rem;
+  font-size: 1.3rem;
 }
 
 .servicio-admin-datos p {
@@ -979,14 +1132,16 @@ p {
 }
 
 .estado-servicio {
-  padding: 0.2rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .estado-activo {
+  border-color: var(--tinta);
   background: var(--menta);
   color: var(--tinta);
 }
@@ -1007,12 +1162,6 @@ p {
   margin: 0;
 }
 
-.boton-pequeno {
-  min-height: 2.3rem;
-  padding: 0.35rem 0.85rem;
-  font-size: 0.9rem;
-}
-
 .editar-servicio {
   padding-top: 0.65rem;
   border-top: 1px dashed var(--borde);
@@ -1022,7 +1171,7 @@ p {
   display: inline-flex;
   align-items: center;
   min-height: 2.3rem;
-  color: var(--frambuesa-oscura);
+  color: var(--laca-oscura);
   font-weight: 700;
   cursor: pointer;
 }
@@ -1030,8 +1179,8 @@ p {
 .formulario-edicion {
   margin-top: 0.75rem;
   padding: 0.9rem;
-  border-radius: 1rem;
-  background: var(--porcelana);
+  border-radius: 0.35rem;
+  background: var(--papel);
 }
 
 /* --- Horario semanal --- */
@@ -1043,7 +1192,7 @@ p {
 
 .semana-horario {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 
 .dia-horario {
@@ -1051,10 +1200,20 @@ p {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.65rem 1rem;
-  padding: 0.9rem 1rem;
-  border-left: 0.4rem solid var(--lavanda);
-  border-radius: 0 1.1rem 1.1rem 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borde);
+  border-left: 0.4rem solid var(--borde);
+  border-radius: 0.35rem;
   background: var(--blanco);
+  transition: border-color 0.15s ease;
+}
+
+.dia-horario:has(.interruptor-entrada:checked) {
+  border-left-color: var(--laca);
+}
+
+.dia-horario:not(:has(.interruptor-entrada:checked)) .dia-nombre {
+  color: var(--tinta-suave);
 }
 
 .dia-nombre {
@@ -1093,6 +1252,7 @@ p {
   display: inline-block;
   width: 2.9rem;
   height: 1.65rem;
+  border: 2px solid var(--tinta);
   border-radius: 999px;
   background: var(--borde);
 }
@@ -1100,16 +1260,17 @@ p {
 .interruptor-pista::after {
   content: "";
   position: absolute;
-  top: 0.2rem;
-  left: 0.2rem;
+  top: 0.16rem;
+  left: 0.18rem;
   width: 1.25rem;
   height: 1.25rem;
   border-radius: 50%;
   background: var(--blanco);
+  transition: transform 0.15s ease;
 }
 
 .interruptor-entrada:checked + .interruptor .interruptor-pista {
-  background: var(--frambuesa);
+  background: var(--laca);
 }
 
 .interruptor-entrada:checked + .interruptor .interruptor-pista::after {
@@ -1118,7 +1279,7 @@ p {
 
 .interruptor-entrada:focus + .interruptor .interruptor-pista,
 .interruptor-entrada:focus-visible + .interruptor .interruptor-pista {
-  outline: 3px solid var(--frambuesa);
+  outline: 3px solid var(--laca);
   outline-offset: 3px;
 }
 
@@ -1135,22 +1296,8 @@ p {
 }
 
 .campo-hora input {
-  width: 100%;
-  min-width: 0;
   min-height: 2.7rem;
   padding: 0.4rem 0.55rem;
-  border: 2px solid var(--borde);
-  border-radius: 0.8rem;
-  background: var(--blanco);
-  color: var(--tinta);
-  font-family: var(--cuerpo);
-  font-size: 1rem;
-}
-
-.campo-hora input:focus-within {
-  border-color: var(--frambuesa);
-  outline: 3px solid var(--frambuesa);
-  outline-offset: 2px;
 }
 
 .guion-hora {
@@ -1245,20 +1392,22 @@ p {
 
 .lista-citas {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.55rem;
   margin: 1.2rem 0 0;
   padding: 0;
   list-style: none;
 }
 
 .cita-admin {
-  border-left: 0.45rem solid var(--frambuesa);
-  border-radius: 0 1.1rem 1.1rem 0;
+  border: 1px solid var(--borde);
+  border-left: 0.45rem solid var(--laca);
+  border-radius: 0.35rem;
   background: var(--blanco);
+  transition: background-color 0.15s ease;
 }
 
 .cita-admin.estado-fila-completada {
-  border-left-color: var(--menta);
+  border-left-color: #2f8c76;
 }
 
 .cita-admin.estado-fila-cancelada {
@@ -1275,7 +1424,7 @@ p {
 }
 
 .cita-admin-enlace:hover {
-  background: var(--porcelana);
+  background: var(--papel);
 }
 
 .cita-admin-fecha {
@@ -1285,14 +1434,20 @@ p {
   gap: 0.15rem 0.6rem;
 }
 
+.cita-admin-fecha strong {
+  font-family: var(--display);
+  font-size: 1.15rem;
+}
+
 .cita-admin-fecha span {
   color: var(--tinta-suave);
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
 .cita-admin-servicio {
   font-family: var(--display);
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 700;
 }
 
@@ -1302,7 +1457,7 @@ p {
 
 .cita-admin .estado {
   justify-self: start;
-  margin-top: 0.2rem;
+  margin-top: 0.15rem;
 }
 
 .comprobante-admin {
@@ -1313,24 +1468,6 @@ p {
 .formulario-reprogramar {
   display: grid;
   gap: 0.9rem;
-}
-
-.formulario-cita select {
-  width: 100%;
-  min-height: 2.9rem;
-  padding: 0.45rem 0.65rem;
-  border: 2px solid var(--borde);
-  border-radius: 0.85rem;
-  background: var(--blanco);
-  color: var(--tinta);
-  font-family: var(--cuerpo);
-  font-size: 1rem;
-}
-
-.formulario-cita select:focus-within {
-  border-color: var(--frambuesa);
-  outline: 3px solid var(--frambuesa);
-  outline-offset: 2px;
 }
 
 .acciones-estado,
