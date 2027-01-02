@@ -46,12 +46,13 @@ Aplicación web para agendar citas en un salón de uñas. Incluye un sitio públ
 3. Configura las variables de entorno **en la misma terminal** (PowerShell):
 
    ```powershell
+   $env:AGENDA_MODO_LOCAL = 'true'
    $env:AGENDA_ADMIN_USUARIO = 'admin'
    $env:AGENDA_ADMIN_HASH = 'scrypt$...pega-aqui-el-hash-completo...'
    $env:AGENDA_CLAVE_SECRETA = 'una-frase-larga-y-aleatoria'
    ```
 
-   El hash debe ir entre comillas simples: en PowerShell las comillas dobles convierten los `$` en variables vacías.
+   El hash debe ir entre comillas simples: en PowerShell las comillas dobles convierten los `$` en variables vacías. `AGENDA_MODO_LOCAL` permite HTTP sin TLS solo para desarrollo y pruebas.
 
 4. Arranca el servidor:
 
@@ -66,16 +67,55 @@ Aplicación web para agendar citas en un salón de uñas. Incluye un sitio públ
 
 Para detener el servidor, pulsa `Ctrl+C` en la terminal.
 
+## Puesta en marcha en producción (HTTPS directo)
+
+En producción la aplicación atiende HTTPS directamente, sin proxy inverso delante. Necesita un certificado PEM y su clave privada fuera del repositorio. Para generar un certificado autofirmado de ejemplo (válido solo para pruebas locales; en producción usa uno emitido por una autoridad de certificación):
+
+```powershell
+openssl req -x509 -newkey rsa:2048 -nodes `
+  -keyout data/clave.pem -out data/certificado.pem `
+  -days 365 -subj "/CN=localhost" `
+  -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+```
+
+Configura las variables en la misma terminal (sin `AGENDA_MODO_LOCAL` o con valor `false`):
+
+```powershell
+$env:AGENDA_ADMIN_USUARIO = 'admin'
+$env:AGENDA_ADMIN_HASH = 'scrypt$...pega-aqui-el-hash-completo...'
+$env:AGENDA_CLAVE_SECRETA = 'una-frase-aleatoria-de-al-menos-32-caracteres'
+$env:AGENDA_TLS_CERT = 'data/certificado.pem'
+$env:AGENDA_TLS_KEY = 'data/clave.pem'
+$env:AGENDA_HOST = '127.0.0.1'
+$env:AGENDA_PUERTO_HTTPS = '8443'
+$env:AGENDA_PUERTO_HTTP = '8000'
+uv run python -m agenda.web.servidor
+```
+
+El arranque valida la configuración antes de iniciar los servidores y sale con código distinto de cero y un mensaje en español si falta un secreto, la clave de sesión mide menos de 32 caracteres, el hash no es válido, o el certificado o la clave TLS faltan o no son válidos. Los errores nunca muestran el valor de los secretos ni el contenido de la clave privada.
+
+En producción se levantan dos puertos con la misma aplicación:
+
+- **HTTPS** (`AGENDA_PUERTO_HTTPS`, por defecto 8443): atiende el sitio y el panel con HSTS y cabeceras de seguridad. Abre `https://127.0.0.1:8443/` y `https://127.0.0.1:8443/admin/login`.
+- **HTTP** (`AGENDA_PUERTO_HTTP`, por defecto 8000): las peticiones GET o HEAD redirigen con código 308 a la URL equivalente en HTTPS, y cualquier otro método se rechaza con código 403. Sirve para que quien escriba `http://` llegue a HTTPS.
+
+La cookie de sesión lleva `Secure` automáticamente en producción; no existe una variable para desactivarlo. `AGENDA_COOKIE_SEGURA` se eliminó. No guardes certificados, claves privadas, secretos ni archivos `.env` en el repositorio; `data/` está en `.gitignore`.
+
 ### Variables de entorno
 
 | Variable | Obligatoria | Valor por defecto | Descripción |
 |---|---|---|---|
 | `AGENDA_ADMIN_USUARIO` | Sí | — | Usuario del panel de administración. |
 | `AGENDA_ADMIN_HASH` | Sí | — | Hash `scrypt$...` generado con el comando anterior. |
-| `AGENDA_CLAVE_SECRETA` | Sí | — | Clave para firmar la cookie de sesión; debe ser larga y privada. |
+| `AGENDA_CLAVE_SECRETA` | Sí | — | Clave para firmar la cookie de sesión; en producción debe tener al menos 32 caracteres. |
 | `AGENDA_DB` | No | `data/agenda.db` | Ruta del archivo SQLite. |
 | `AGENDA_ZONA_HORARIA` | No | `America/Bogota` | Zona horaria del salón. |
-| `AGENDA_COOKIE_SEGURA` | No | `false` | Ponla en `true` cuando publiques con HTTPS. |
+| `AGENDA_MODO_LOCAL` | No | `false` | Con `true`, `1` o `si` permite HTTP local sin TLS para desarrollo y pruebas. No usar en producción. |
+| `AGENDA_TLS_CERT` | Sí en producción | — | Ruta al certificado TLS en formato PEM. |
+| `AGENDA_TLS_KEY` | Sí en producción | — | Ruta a la clave privada TLS en formato PEM. |
+| `AGENDA_HOST` | No | `127.0.0.1` | Interfaz de escucha de los servidores. |
+| `AGENDA_PUERTO_HTTPS` | No | `8443` | Puerto HTTPS en producción. |
+| `AGENDA_PUERTO_HTTP` | No | `8000` | Puerto HTTP de redirección en producción o del servidor HTTP en modo local. |
 
 No guardes secretos ni archivos `.env` en el repositorio. Para empezar con una base de datos vacía, detén el servidor y borra `data/agenda.db`.
 
@@ -117,7 +157,7 @@ src/agenda/
   dominio/           Reglas puras, modelos y errores de negocio
   servicios/         Puertos (Protocols) y gestores de servicios, horario y citas
   infraestructura/   Configuración, reloj, repositorios SQLite y seguridad
-  web/               FastAPI, rutas, dependencias, plantillas Jinja2 y CSS
+  web/               FastAPI, rutas, middlewares, servidor HTTPS directo, plantillas Jinja2 y CSS
 tests/
   dominio/           Reglas puras y rendimiento
   servicios/         Gestores con dobles en memoria
@@ -125,6 +165,7 @@ tests/
   web/               Rutas públicas y de administración
   e2e/               Flujos completos con Playwright
 specs/001-agenda-citas/   Spec, plan y tareas (SDD)
+specs/002-endurecimiento-seguridad/   Spec, plan y tareas de seguridad (SDD)
 docs/constitution.md      Principios del proyecto
 MEMORY.md                 Bitácora de decisiones y estado
 ```
