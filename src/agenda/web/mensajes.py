@@ -4,6 +4,9 @@ from datetime import date
 
 from agenda.dominio.modelos import CodigoError, EstadoCita
 
+MENSAJE_SOLO_HTTPS = "Solo se permite HTTPS."
+MENSAJE_ERROR_INTERNO = "No pudimos completar la solicitud."
+
 _MENSAJES = {
     CodigoError.NOMBRE_VACIO: "Escribe el nombre del servicio.",
     CodigoError.DURACION_INVALIDA: "La duración debe ser un número entero mayor que cero.",

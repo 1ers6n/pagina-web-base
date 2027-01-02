@@ -13,9 +13,15 @@ from agenda.infraestructura.configuracion import Configuracion
 from agenda.infraestructura.reloj import RelojSistema
 from agenda.servicios.puertos import Reloj
 from agenda.web.dependencias import SesionRequerida
-from agenda.web.mensajes import etiqueta_estado, formatear_fecha_larga, precio_para_entrada
+from agenda.web.mensajes import (
+    MENSAJE_ERROR_INTERNO,
+    etiqueta_estado,
+    formatear_fecha_larga,
+    precio_para_entrada,
+)
 from agenda.web.rutas_admin import router as router_admin
 from agenda.web.rutas_publicas import router as router_publico
+from agenda.web.seguridad import aplicar_cabeceras, registrar_seguridad, render_error
 
 _DIRECTORIO_WEB = Path(__file__).resolve().parent
 
@@ -37,6 +43,7 @@ def crear_app(config: Configuracion, reloj: Reloj) -> FastAPI:
     app.state.config = config
     app.state.reloj = reloj
     app.state.plantillas = plantillas
+    registrar_seguridad(app)
     app.mount(
         "/estaticos",
         StaticFiles(directory=str(_DIRECTORIO_WEB / "estaticos")),
@@ -56,12 +63,17 @@ def crear_app(config: Configuracion, reloj: Reloj) -> FastAPI:
         elif exc.status_code == 405:
             mensaje = "Esa acción no está permitida."
         else:
-            mensaje = "No pudimos completar la solicitud."
-        return plantillas.TemplateResponse(
+            mensaje = MENSAJE_ERROR_INTERNO
+        return render_error(request, exc.status_code, mensaje)
+
+    @app.exception_handler(Exception)
+    async def manejar_error_no_controlado(request: Request, _exc: Exception):
+        respuesta = render_error(request, 500, MENSAJE_ERROR_INTERNO)
+        return aplicar_cabeceras(
+            respuesta,
             request,
-            "error.html",
-            {"mensaje": mensaje, "codigo": exc.status_code},
-            status_code=exc.status_code,
+            config,
+            es_https=request.url.scheme == "https",
         )
 
     return app
