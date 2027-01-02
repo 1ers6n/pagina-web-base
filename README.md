@@ -13,6 +13,8 @@ Aplicación web para agendar citas en un salón de uñas. Incluye un sitio públ
   - Citas: listado ordenado, detalle, creación manual, confirmación, cambio de estado, reprogramación y eliminación.
 - Validación en servidor y mensajes de error en español.
 - Interfaz sin JavaScript, HTML semántico y CSS mobile-first.
+- Seguridad por defecto: HTTPS directo en producción, cabeceras de protección (CSP, HSTS, nosniff, no-referrer, X-Frame-Options), cookies `Secure`/`HttpOnly`/`SameSite=Lax` y sesión de administradora de máximo 8 horas.
+- Límite de peticiones de 20 por minuto y usuario u origen, con bloqueo de 30 minutos para visitantes y 1 hora para la administradora; el login se bloquea 10 minutos tras 5 intentos fallidos desde el mismo origen.
 
 ## Tecnologías
 
@@ -20,7 +22,7 @@ Aplicación web para agendar citas en un salón de uñas. Incluye un sitio públ
 - FastAPI, Jinja2 y CSS propio
 - SQLite con `sqlite3` de la biblioteca estándar
 - Contraseña con `hashlib.scrypt` y cookie de sesión firmada con HMAC-SHA256
-- Pruebas con `pytest`, `httpx` (TestClient) y Playwright
+- Pruebas con `pytest`, `httpx` (TestClient), Playwright y `trustme` para TLS de prueba en loopback
 
 ## Requisitos
 
@@ -54,10 +56,10 @@ Aplicación web para agendar citas en un salón de uñas. Incluye un sitio públ
 
    El hash debe ir entre comillas simples: en PowerShell las comillas dobles convierten los `$` en variables vacías. `AGENDA_MODO_LOCAL` permite HTTP sin TLS solo para desarrollo y pruebas.
 
-4. Arranca el servidor:
+4. Arranca el servidor (en modo local escucha por HTTP en `AGENDA_PUERTO_HTTP`, por defecto 8000):
 
    ```powershell
-   uv run uvicorn agenda.web.app:crear_app_desde_entorno --factory --host 127.0.0.1 --port 8000
+   uv run python -m agenda.web.servidor
    ```
 
 5. Abre en el navegador:
@@ -117,7 +119,7 @@ La cookie de sesión lleva `Secure` automáticamente en producción; no existe u
 | `AGENDA_PUERTO_HTTPS` | No | `8443` | Puerto HTTPS en producción. |
 | `AGENDA_PUERTO_HTTP` | No | `8000` | Puerto HTTP de redirección en producción o del servidor HTTP en modo local. |
 
-No guardes secretos ni archivos `.env` en el repositorio. Para empezar con una base de datos vacía, detén el servidor y borra `data/agenda.db`.
+Para empezar con una base de datos vacía, detén el servidor y borra `data/agenda.db`.
 
 ## Uso rápido
 
@@ -146,9 +148,10 @@ Cobertura:
 
 ```powershell
 uv run pytest --cov=agenda --cov-report=term-missing
+uv run pytest --cov=agenda.dominio --cov-report=term-missing
 ```
 
-Las pruebas usan bases SQLite temporales, reloj fijo y ningún servicio externo; los flujos E2E levantan un servidor local temporal en `127.0.0.1`.
+Las pruebas usan bases SQLite temporales, reloj fijo y ningún servicio externo; los flujos E2E y las pruebas TLS levantan un servidor local temporal en `127.0.0.1` (TLS con certificados efímeros de `trustme`).
 
 ## Estructura del proyecto
 
@@ -156,7 +159,7 @@ Las pruebas usan bases SQLite temporales, reloj fijo y ningún servicio externo;
 src/agenda/
   dominio/           Reglas puras, modelos y errores de negocio
   servicios/         Puertos (Protocols) y gestores de servicios, horario y citas
-  infraestructura/   Configuración, reloj, repositorios SQLite y seguridad
+  infraestructura/   Configuración, reloj, repositorios SQLite, seguridad y límites
   web/               FastAPI, rutas, middlewares, servidor HTTPS directo, plantillas Jinja2 y CSS
 tests/
   dominio/           Reglas puras y rendimiento
