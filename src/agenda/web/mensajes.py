@@ -7,6 +7,11 @@ from agenda.dominio.modelos import CodigoError, EstadoCita
 MENSAJE_SOLO_HTTPS = "Solo se permite HTTPS."
 MENSAJE_ERROR_INTERNO = "No pudimos completar la solicitud."
 
+
+def mensaje_429(reintentar_en: int) -> str:
+    unidad = "segundo" if reintentar_en == 1 else "segundos"
+    return f"Demasiadas peticiones. Inténtalo de nuevo en {reintentar_en} {unidad}."
+
 _MENSAJES = {
     CodigoError.NOMBRE_VACIO: "Escribe el nombre del servicio.",
     CodigoError.DURACION_INVALIDA: "La duración debe ser un número entero mayor que cero.",

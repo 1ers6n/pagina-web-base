@@ -219,12 +219,16 @@ def iniciar_sesion(
     )
     contrasena_ok = verificar_password(contrasena, config.admin_hash)
     if not (usuario_ok and contrasena_ok):
+        request.app.state.limitador.registrar_fallo_login(
+            request.state.clave_limite
+        )
         return _render(
             request,
             "admin/login.html",
             {"usuario": usuario, "error": _MENSAJE_LOGIN},
             status_code=401,
         )
+    request.app.state.limitador.limpiar_fallos_login(request.state.clave_limite)
     valor = crear_cookie_sesion(
         config.admin_usuario, request.app.state.reloj.ahora(), config.clave_secreta
     )

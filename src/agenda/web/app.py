@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from agenda.dominio.reglas import formatear_precio_cop
 from agenda.infraestructura.configuracion import Configuracion
+from agenda.infraestructura.limites import LimitadorPeticiones
 from agenda.infraestructura.reloj import RelojSistema
 from agenda.servicios.puertos import Reloj
 from agenda.web.dependencias import SesionRequerida
@@ -26,7 +27,11 @@ from agenda.web.seguridad import aplicar_cabeceras, registrar_seguridad, render_
 _DIRECTORIO_WEB = Path(__file__).resolve().parent
 
 
-def crear_app(config: Configuracion, reloj: Reloj) -> FastAPI:
+def crear_app(
+    config: Configuracion,
+    reloj: Reloj,
+    limitador: LimitadorPeticiones | None = None,
+) -> FastAPI:
     app = FastAPI(
         title="Agenda de citas de uñas",
         docs_url=None,
@@ -43,6 +48,7 @@ def crear_app(config: Configuracion, reloj: Reloj) -> FastAPI:
     app.state.config = config
     app.state.reloj = reloj
     app.state.plantillas = plantillas
+    app.state.limitador = limitador or LimitadorPeticiones(reloj)
     registrar_seguridad(app)
     app.mount(
         "/estaticos",

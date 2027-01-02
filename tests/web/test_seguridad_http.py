@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 
 from agenda.infraestructura.configuracion import Configuracion
+from agenda.infraestructura.limites import LimitadorPeticiones
 from agenda.infraestructura.seguridad import hash_password
 from agenda.web.app import crear_app
 
@@ -229,3 +231,192 @@ def test_error_no_controlado_es_generico_y_lleva_cabeceras(config_produccion, re
         assert pagina.headers["cache-control"] == "no-store"
     assert respuesta_admin.headers["x-robots-tag"] == "noindex, nofollow"
     assert "x-robots-tag" not in respuesta.headers
+
+
+def _assert_pagina_429(respuesta, *, reintentar_en: int, es_admin: bool = False):
+    assert respuesta.status_code == 429
+    assert respuesta.headers["retry-after"] == str(reintentar_en)
+    assert "Demasiadas peticiones." in respuesta.text
+    assert "Inténtalo de nuevo" in respuesta.text
+    _assert_cabeceras_proteccion(respuesta)
+    assert respuesta.headers["cache-control"] == "no-store"
+    if es_admin:
+        assert respuesta.headers["x-robots-tag"] == "noindex, nofollow"
+    else:
+        assert "x-robots-tag" not in respuesta.headers
+
+
+def test_visitante_bloquea_tras_20_peticiones_ignorando_cabeceras_de_reenvio(
+    config_local, reloj
+):
+    app = crear_app(config_local, reloj)
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.1", 50000)
+    ) as cliente:
+        for _ in range(20):
+            assert cliente.get("/").status_code == 200
+
+        respuesta = cliente.get(
+            "/",
+            headers={
+                "X-Forwarded-For": "203.0.113.99",
+                "Forwarded": "for=203.0.113.99",
+                "X-Real-IP": "203.0.113.99",
+            },
+        )
+        _assert_pagina_429(respuesta, reintentar_en=1800)
+
+        login = cliente.post(
+            "/admin/login",
+            data={"usuario": "admin", "contrasena": "clave-segura"},
+            follow_redirects=False,
+        )
+        _assert_pagina_429(login, reintentar_en=1800, es_admin=True)
+        assert "set-cookie" not in login.headers
+
+
+def test_ips_distintas_estan_aisladas_y_estaticos_no_consumen_limite(
+    config_local, reloj
+):
+    app = crear_app(config_local, reloj)
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.1", 50000)
+    ) as cliente_a:
+        for _ in range(25):
+            assert cliente_a.get("/estaticos/estilos.css").status_code == 200
+        assert cliente_a.get("/").status_code == 200
+        for _ in range(19):
+            assert cliente_a.get("/").status_code == 200
+        _assert_pagina_429(
+            cliente_a.get("/"), reintentar_en=1800
+        )
+        assert cliente_a.get("/estaticos/estilos.css").status_code == 200
+
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.2", 50000)
+    ) as cliente_b:
+        assert cliente_b.get("/").status_code == 200
+
+
+def test_bloqueo_visitante_se_libera_al_vencer_sin_ampliarse(config_local, reloj):
+    app = crear_app(config_local, reloj)
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.3", 50000)
+    ) as cliente:
+        for _ in range(20):
+            assert cliente.get("/").status_code == 200
+        _assert_pagina_429(cliente.get("/"), reintentar_en=1800)
+
+        reloj.avanzar(timedelta(minutes=10))
+        _assert_pagina_429(cliente.get("/"), reintentar_en=1200)
+
+        reloj.avanzar(timedelta(minutes=20))
+        assert cliente.get("/").status_code == 200
+
+
+def test_limite_aplica_en_produccion_https_con_hsts(config_produccion, reloj):
+    app = crear_app(config_produccion, reloj)
+    with TestClient(
+        app, base_url="https://testserver", client=("10.0.0.4", 50000)
+    ) as cliente:
+        for _ in range(20):
+            assert cliente.get("/").status_code == 200
+        respuesta = cliente.get("/")
+
+    _assert_pagina_429(respuesta, reintentar_en=1800)
+    assert respuesta.headers["strict-transport-security"] == "max-age=31536000"
+
+
+def test_sesion_admin_cuenta_como_admin_y_bloquea_una_hora(config_local, reloj):
+    app = crear_app(config_local, reloj)
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.5", 50000)
+    ) as cliente:
+        assert _login(cliente).status_code == 303
+        for _ in range(20):
+            assert cliente.get("/admin").status_code == 200
+
+        respuesta = cliente.get("/admin")
+        _assert_pagina_429(respuesta, reintentar_en=3600, es_admin=True)
+
+        reloj.avanzar(timedelta(minutes=30))
+        _assert_pagina_429(
+            cliente.get("/admin"), reintentar_en=1800, es_admin=True
+        )
+
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.5", 50000)
+    ) as visitante:
+        assert visitante.get("/").status_code == 200
+
+    reloj.avanzar(timedelta(minutes=30))
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.5", 50000)
+    ) as cliente:
+        assert cliente.get("/admin").status_code == 200
+
+
+def test_login_bloqueado_tras_5_fallos_y_liberado_a_los_10_minutos(
+    config_local, reloj
+):
+    app = crear_app(config_local, reloj)
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.6", 50000)
+    ) as cliente:
+        for _ in range(5):
+            fallo = _login(cliente, contrasena="incorrecta")
+            assert fallo.status_code == 401
+            assert "set-cookie" not in fallo.headers
+
+        bloqueado = _login(cliente)
+        _assert_pagina_429(bloqueado, reintentar_en=600, es_admin=True)
+        assert "set-cookie" not in bloqueado.headers
+
+        reloj.avanzar(timedelta(minutes=9))
+        _assert_pagina_429(_login(cliente), reintentar_en=60, es_admin=True)
+
+        reloj.avanzar(timedelta(minutes=1))
+        liberado = _login(cliente)
+        assert liberado.status_code == 303
+        assert "set-cookie" in liberado.headers
+
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.7", 50000)
+    ) as otro_origen:
+        assert otro_origen.get("/admin/login").status_code == 200
+
+
+def test_login_correcto_limpia_fallos_del_origen(config_local, reloj):
+    app = crear_app(config_local, reloj)
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.8", 50000)
+    ) as cliente:
+        for _ in range(4):
+            assert _login(cliente, contrasena="incorrecta").status_code == 401
+        assert _login(cliente).status_code == 303
+        cliente.cookies.clear()
+
+        assert _login(cliente, contrasena="incorrecta").status_code == 401
+        assert _login(cliente).status_code == 303
+
+
+def test_crear_app_permite_inyectar_limitador(config_local, reloj):
+    limitador = LimitadorPeticiones(reloj, max_peticiones=2)
+    app = crear_app(config_local, reloj, limitador)
+    assert app.state.limitador is limitador
+    with TestClient(
+        app, base_url="http://testserver", client=("10.0.0.9", 50000)
+    ) as cliente:
+        assert cliente.get("/").status_code == 200
+        assert cliente.get("/").status_code == 200
+        _assert_pagina_429(cliente.get("/"), reintentar_en=1800)
+
+
+def _login(
+    cliente: TestClient, usuario: str = "admin", contrasena: str = "clave-segura"
+):
+    return cliente.post(
+        "/admin/login",
+        data={"usuario": usuario, "contrasena": contrasena},
+        follow_redirects=False,
+    )
