@@ -1,5 +1,5 @@
 # Spec 002 — Endurecimiento de seguridad, HTTPS y límite de peticiones
-Estado: aprobada
+Estado: implementada
 
 ## Contexto y objetivo
 La spec 001 dejó operativa la agenda de citas con sesión de administradora, cookie firmada y sitio público sin cuentas de clienta. Al publicarla en internet aparecen riesgos que la spec 001 no cubre: el tráfico podría viajar sin cifrar si el despliegue no configura HTTPS, el comportamiento seguro depende de que alguien recuerde activar cada ajuste, cualquier visitante podría enviar un volumen alto de peticiones hasta saturar el servidor y un descuido podría exponer secretos en respuestas enviadas al navegador.
