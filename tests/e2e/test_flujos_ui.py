@@ -5,6 +5,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import time as hora
 
 import pytest
@@ -13,6 +14,7 @@ from playwright.sync_api import Page, expect, sync_playwright
 
 from agenda.dominio.modelos import HorarioSemanal, Servicio, TramoApertura
 from agenda.infraestructura.configuracion import Configuracion
+from agenda.infraestructura.limites import LimitadorPeticiones
 from agenda.infraestructura.repositorio_sqlite import (
     RepositorioHorarioSQLite,
     RepositorioServiciosSQLite,
@@ -36,8 +38,10 @@ def _puerto_libre() -> int:
         return sock.getsockname()[1]
 
 
-@pytest.fixture
-def servidor(tmp_path) -> Iterator[tuple[str, Configuracion]]:
+@contextmanager
+def _levantar_servidor(
+    tmp_path, *, max_peticiones: int
+) -> Iterator[tuple[str, Configuracion]]:
     config = Configuracion(
         ruta_db=tmp_path / "agenda.db",
         admin_usuario="admin",
@@ -46,7 +50,9 @@ def servidor(tmp_path) -> Iterator[tuple[str, Configuracion]]:
         zona_horaria="America/Bogota",
         modo_local=True,
     )
-    app = crear_app(config, RelojFijo())
+    reloj = RelojFijo()
+    limitador = LimitadorPeticiones(reloj, max_peticiones=max_peticiones)
+    app = crear_app(config, reloj, limitador=limitador)
     puerto = _puerto_libre()
     server = uvicorn.Server(
         uvicorn.Config(
@@ -69,6 +75,19 @@ def servidor(tmp_path) -> Iterator[tuple[str, Configuracion]]:
     finally:
         server.should_exit = True
         hilo.join(timeout=5)
+
+
+@pytest.fixture
+def servidor(tmp_path) -> Iterator[tuple[str, Configuracion]]:
+    # Reloj fijo: el limitador real bloquearía al superar el umbral en los flujos.
+    with _levantar_servidor(tmp_path, max_peticiones=10_000) as valor:
+        yield valor
+
+
+@pytest.fixture
+def servidor_limitado(tmp_path) -> Iterator[tuple[str, Configuracion]]:
+    with _levantar_servidor(tmp_path, max_peticiones=1) as valor:
+        yield valor
 
 
 @pytest.fixture(scope="module")
@@ -286,3 +305,39 @@ def test_recorrido_con_tab_y_foco_visible_a_375(servidor, pagina):
     assert enfocado_hueco
     pagina.keyboard.press("Enter")
     expect(pagina).to_have_url(re.compile(r"/reservar/confirmar"))
+
+
+def test_tras_cerrar_sesion_atras_no_muestra_panel_y_exige_login(servidor, pagina):
+    base, _ = servidor
+
+    pagina.goto(base + "/admin/login")
+    pagina.get_by_label("Usuario").fill("admin")
+    pagina.get_by_label("Contraseña").fill("clave-segura")
+    pagina.get_by_role("button", name="Entrar").click()
+    expect(pagina).to_have_url(base + "/admin")
+    expect(pagina.get_by_role("heading", name="Citas", exact=True)).to_be_visible()
+
+    pagina.get_by_role("button", name="Cerrar sesión").click()
+    expect(pagina).to_have_url(base + "/admin/login")
+    pagina.go_back()
+
+    expect(pagina).to_have_url(base + "/admin/login")
+    expect(pagina.get_by_role("heading", name="Entrar al panel")).to_be_visible()
+    expect(pagina.get_by_role("heading", name="Citas", exact=True)).to_have_count(0)
+
+
+def test_pagina_429_en_espanol_sin_desbordamiento_a_375(servidor_limitado, pagina):
+    base, _ = servidor_limitado
+
+    pagina.goto(base + "/")
+    expect(pagina.get_by_role("heading", name="Servicios", exact=True)).to_be_visible()
+
+    pagina.goto(base + "/reservar")
+    expect(
+        pagina.get_by_role(
+            "heading",
+            name="Demasiadas peticiones. Inténtalo de nuevo en 1800 segundos.",
+        )
+    ).to_be_visible()
+    expect(pagina.get_by_text("429", exact=True)).to_be_visible()
+    _sin_desbordamiento(pagina)
